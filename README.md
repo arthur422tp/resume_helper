@@ -1,37 +1,226 @@
 # Resume Helper
 
-An Agent Skill for evidence-based resume auditing, ATS compatibility checks, version comparison, and job-description alignment.
+**Audit your resume with evidence, not an opaque ATS score.**
 
-## Usage
+Resume Helper is a reusable [Agent Skill](https://agentskills.io/specification) for Codex, Claude Code, and other compatible agents. It combines deterministic PDF diagnostics with agent-guided resume review, job-description matching, and version comparison.
 
-The portable skill is [resume-audit](skills/resume-audit/SKILL.md). Install or copy the entire `skills/resume-audit/` directory into your Agent Skills-compatible client's skill directory, following that client's instructions. In environments without native skills, provide SKILL.md and the relevant reference files and run the script when a Python environment is available. Simply uploading a file does not install a skill.
+No application server, database, framework, or separate LLM API key is required. The agent supplies the reasoning; the bundled Python script supplies reproducible diagnostics.
 
-Example requests:
+## What it does
 
-- Audit this resume for ATS compatibility and substantive issues.
-- Compare these two resume versions and identify lost evidence.
-- Match this resume against this job description; distinguish missing evidence from missing skills.
-- 幫我檢查新版履歷；如果沒有實質問題，不用硬改。
+| Capability | Approach |
+| --- | --- |
+| ATS compatibility | Extract PDF text in multiple orders; optionally cross-check Poppler |
+| Parser fidelity | Check visibly present phrases, suspicious Unicode, and token-order/content differences |
+| Keyword coverage | Report literal target terms as PRESENT, MIXED, or ABSENT independently of parser status |
+| Hyperlink inspection | Inspect annotations and expected URL targets offline |
+| Resume regression | Compare two PDF versions and identify meaningful changes |
+| Evidence review | Distinguish supported experience, partial evidence, and unknowns |
+| JD matching | Map individual job requirements to candidate evidence |
+| Targeted revisions | Suggest accurate changes only when justified |
 
-## Local deterministic checks
+**What it does not do:** reproduce a commercial ATS's ranking, predict acceptance rates, fabricate achievements, or rewrite a good resume just to increase a score.
 
-Python 3.10+; no API key or network needed at runtime.
+## Quick start
+
+Requirements: Git, Python 3.10+, and an existing Codex or Claude Code installation for agent-assisted review. For script-only use, an agent is not required.
+
+Clone the repository and install the PDF dependency:
+
+```bash
+git clone https://github.com/arthur422tp/resume_helper.git
+cd resume_helper
+python -m pip install -r requirements.txt
+```
+
+Use a virtual environment if preferred; ensure the agent runs the same Python interpreter in which PyMuPDF is installed. Poppler (`pdftotext`) is optional for independent extraction:
+
+```bash
+# macOS (Homebrew)
+brew install poppler
+
+# Debian / Ubuntu
+sudo apt-get install poppler-utils
+```
+
+### Option A: Codex
+
+From the cloned repository, copy the entire skill directory to your user-level skills folder:
+
+```bash
+mkdir -p "$HOME/.agents/skills"
+cp -R skills/resume-audit "$HOME/.agents/skills/"
+```
+
+For project-only installation, copy it into `.agents/skills/` inside your **resume workspace** instead. Do not copy only SKILL.md: the supporting script, references, and report template are part of the skill.
+
+Start Codex in a directory containing your private resume files. Use `$resume-audit` explicitly (or select it via `/skills`):
+
+```text
+$resume-audit Perform a full audit of ./resume.pdf for AI Engineer roles.
+Run the PDF diagnostics. Separate parser warnings from content gaps.
+Do not edit the resume; tell me if the current version is sufficient.
+```
+
+Alternatively, ask in natural language: "Audit my resume using the resume-audit skill." Codex can discover relevant installed skills automatically. If it does not discover the skill, restart the session and check its directory.
+
+Official guide: [Codex / ChatGPT skills](https://developers.openai.com/codex/skills).
+
+### Option B: Claude Code
+
+From the cloned repository:
+
+```bash
+mkdir -p "$HOME/.claude/skills"
+cp -R skills/resume-audit "$HOME/.claude/skills/"
+```
+
+For project-only installation, copy the skill into `.claude/skills/` inside your resume workspace instead.
+
+Start Claude Code in your private resume workspace and invoke the skill:
+
+```text
+/resume-audit Audit ./resume.pdf against ./job-description.txt.
+Show each requirement, supporting evidence, and unresolved gaps.
+Do not invent skills or achievements. Suggest changes only if useful.
+```
+
+Claude can also select the skill from an ordinary natural-language request. Follow the client's permission prompts for file reads and local script execution.
+
+Official guide: [Claude Code skills](https://code.claude.com/docs/en/skills).
+
+### Installation notes
+
+The shell examples above target macOS/Linux/WSL. On Windows, copy the folder with File Explorer or PowerShell into the corresponding user/project directory. Restart the agent if the installed skill does not appear. To update, pull the repository and replace the installed skill folder with the new version (preserve any personal customizations separately).
+
+These instructions describe local skill discovery, not a published plugin or marketplace integration. For cloud agents, the skill, input files, Python dependencies, and permission to run scripts must exist in that agent's execution environment. If scripts are unavailable, ask for manual review and explicit NOT RUN results for unavailable checks.
+
+## How to talk to your agent
+
+Provide the input files, target role or job description, and desired output. You do not need to specify every step in the workflow.
+
+| Mode | Example request |
+| --- | --- |
+| `quick-review` | Quickly review resume.pdf and identify only substantive problems. |
+| `full-audit` | Audit resume.pdf for AI Engineer roles, including parsing, evidence, and readability. |
+| `ats-check` | Check resume.pdf for text-layer issues, merged words, and incorrect hyperlinks. |
+| `regression-check` | Compare old.pdf and new.pdf. Flag meaningful evidence lost or unsupported claims added. |
+| `jd-match` | Match resume.pdf to job-description.txt. Separate required and preferred qualifications. |
+| `market-review` | Compare my resume to these dated job postings. Distinguish missing keywords from learning gaps. |
+| `targeted-revision` | Suggest a truthful version tailored to this JD. Keep the original unchanged. |
+
+Prefix these requests with `$resume-audit` in Codex or `/resume-audit` in Claude Code to explicitly invoke the installed skill.
+
+Chinese prompts work as well:
+
+```text
+請完整稽核 ./resume.pdf，以 AI／LLM Engineer 為目標。
+實際執行 PDF 文字層檢查，區分 ATS 解析異常與技術關鍵字缺漏。
+根據履歷證據評估技術描述；如果沒有實質問題，就維持現有版本。
+```
+
+### What the agent returns
+
+An evidence-based report identifies the scope, tools executed, findings, supporting evidence, and prioritized recommendations. It marks relevant dimensions PASS, WARN, FAIL, or NOT RUN; informational diagnostics need not raise the overall status.
+
+Example (illustrative, not a real applicant):
+
+| Dimension | Finding | Action |
+| --- | --- | --- |
+| Parser fidelity | Visible "AI Engineer" appears as "AIEngineer" in extraction | Inspect and repair the PDF text layer |
+| Target vocabulary | "Kubernetes" absent | Confirm actual experience; do not add blindly |
+| Hyperlinks | Expected profile target differs from embedded URI | Verify which target is correct |
+| JD matching | Requirement has no supporting evidence in supplied files | Mark UNVERIFIED, not "candidate lacks the skill" |
+
+See the [report template](skills/resume-audit/assets/audit-report-template.md) and [review rubric](skills/resume-audit/references/review-rubric.md).
+
+## Use the deterministic script without an agent
+
+Run from the cloned repository root:
+
+```bash
+python skills/resume-audit/scripts/audit_pdf.py check resume.pdf \
+  --expected-term "AI Engineer" \
+  --target-term Kubernetes
+```
+
+- `--expected-term`: a phrase you have confirmed is visible in the document. Missing matches raise a parser warning pending inspection.
+- `--target-term`: a role-specific or JD term. Absence is a coverage observation, not a parsing failure.
+- `--term`: backward-compatible alias for `check --expected-term`.
+- `--include-text`: include extracted text in JSON when needed for review.
+
+Inspect link targets against known values:
+
+```bash
+python skills/resume-audit/scripts/audit_pdf.py check resume.pdf \
+  --expected-link 'LinkedIn=https://example.com/profile' \
+  --include-links
+```
+
+Links are checked for basic syntax and literal equality, not reachability. The example URL is a placeholder; replace it with your verified profile URL. Actual link labels and targets are omitted by default.
+
+Compare two versions:
+
+```bash
+python skills/resume-audit/scripts/audit_pdf.py diff old.pdf new.pdf \
+  --term Python --term RAG
+```
+
+The script returns JSON. Exit code 0 means execution completed, even if diagnostics contain WARN; exit code 2 means execution failed. Use the JSON status to interpret findings. The diff command outputs extracted line differences and literal term changes, not a semantic verdict.
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[Resume PDF] --> B[Local PDF diagnostics]
+    A --> C[Agent evidence review]
+    D[Optional JD or previous version] --> C
+    B --> E[Structured findings]
+    C --> E
+    E --> F[Prioritized audit report]
+    F --> G{Material issue?}
+    G -->|Yes| H[Targeted suggestions]
+    G -->|No| I[Retain current version]
+```
+
+```text
+resume_helper/
+├── README.md
+├── requirements.txt
+├── skills/resume-audit/
+│   ├── SKILL.md
+│   ├── scripts/audit_pdf.py
+│   ├── references/
+│   │   ├── ats-compatibility.md
+│   │   ├── evidence-validation.md
+│   │   ├── jd-matching.md
+│   │   └── review-rubric.md
+│   └── assets/audit-report-template.md
+└── tests/test_audit_pdf.py
+```
+
+The skill loads the relevant reference files as needed. The Python script owns deterministic extraction and diagnostics; the agent interprets results, evaluates evidence, and recommends changes. No commercial ATS simulation is implied.
+
+## Privacy and limitations
+
+- The bundled Python script runs locally and does not make network requests. Agent-assisted review may send resume content to the model provider or execute in a cloud environment; follow your provider's data settings and use a local/private workspace for sensitive files.
+- Do not commit real resumes, personal profiles, confidential job descriptions, or audit outputs to this repository. Use synthetic documents when filing bugs.
+- Text and link output can include personally identifiable information; enable detailed output only when necessary. Version diff output includes resume text.
+- PDF is the only scripted format today. DOCX/text can be reviewed manually if the agent has suitable tools. Image-only documents may need separate OCR.
+- Token reorder and exact phrase checks are heuristics; CJK, punctuation, aliases, line breaks, and layout can create false positives. Inspect rendered pages before declaring a defect.
+- Missing JD evidence is not proof of missing ability. No universal ATS score, guaranteed compatibility, or hiring probability is provided.
+
+## Development
 
 ```bash
 python -m pip install -r requirements.txt
-python skills/resume-audit/scripts/audit_pdf.py check resume.pdf --include-text --expected-term Python --expected-term "AI/ML Engineer" --target-term ROCm
-python skills/resume-audit/scripts/audit_pdf.py diff old.pdf new.pdf --term Python --term LangGraph
 python -m unittest discover -s tests -v
 ```
 
-Optional: install Poppler (pdftotext) for independent extraction. The check emits JSON; exit status 0 means the operation completed, 2 means input/extraction failure. WARN/FAIL findings are in JSON, not exit codes. PDF text and diff content may contain personal data: keep outputs local and avoid committing them. Do not upload real resumes, JD data, or personal profiles into this repository.
+The tests generate synthetic PDFs and cover extraction, term matching, token reordering, hyperlink inspection, and version diffs. The GitHub Actions workflow is configured for Python 3.10 and 3.12.
 
-Use `--expected-term` only for text confirmed visible in the PDF; missing matches are parser warnings. `--target-term` reports PRESENT/MIXED/ABSENT without changing parser status. The legacy `check --term` aliases `--expected-term`; `term_coverage` aliases `expected_term_coverage`. Use `--expected-link 'LinkedIn=https://example.com/profile'` with a verified label and target; `--include-links` reveals link labels/targets (private by default). Link checks are syntax and literal equality only, never network requests. INFO diagnostics do not raise the overall status; localized reorder can still require visual review. Outputs can contain private data when explicitly requested.
+The current skill version is **0.2.0**. Contributions and issue reports should include reproducible, anonymized or synthetic examples. Keep candidate-specific knowledge outside the skill.
 
-## Design
+## License
 
-Deterministic scripts extract text in two PyMuPDF orders, optionally cross-check Poppler, identify suspicious characters, check explicitly provided terms, and show line-level changes. The agent evaluates visual layout, evidence, technical accuracy, human readability, and JD requirements using the references. A missing tool, OCR need, or missing prior version is reported, never silently passed. There is no proprietary ATS emulator, hiring probability, or generic ATS score.
-
-V0.2.0: separates parser fidelity and target term coverage, classifies token differences, and inspects hyperlinks offline. CI runs synthetic tests. PDF is the only scripted input; DOCX/plain text can be reviewed manually with appropriate tools. No automated market scraping, embeddings, or rewrite loop. The skill is generic; candidate-specific facts and preferences stay outside the repository.
-
-[Agent Skills specification](https://agentskills.io/specification)
+A repository license has not yet been selected. Public visibility alone does not grant open-source reuse rights. Review the applicable terms of third-party dependencies, including [PyMuPDF](https://pymupdf.readthedocs.io/en/latest/about.html), before redistributing them.
