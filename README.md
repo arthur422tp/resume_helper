@@ -23,7 +23,7 @@ No application server, database, framework, or separate LLM API key is required.
 
 ## Install as a plugin (recommended for marketplace users)
 
-Resume Helper includes a custom GitHub-backed marketplace for Codex and Claude Code. This is not an official directory listing. While the repository is private, only users with repository access can fetch it. Choose marketplace installation **or** manual skill installation to avoid duplicate skill entries.
+Resume Helper includes a custom GitHub-backed marketplace for Codex and Claude Code. This is not an official directory listing. The repository is public; official directory approval is separate from this community marketplace. Choose marketplace installation **or** manual skill installation to avoid duplicate skill entries.
 
 ### Codex marketplace
 
@@ -274,6 +274,10 @@ The current package and skill version is **0.3.0**. Contributions and issue repo
 
 For packaging and official submission instructions, see [Publishing](docs/PUBLISHING.md). For privacy information, see [Privacy](PRIVACY.md).
 
+## Releases
+
+See [GitHub Releases](https://github.com/arthur422tp/resume_helper/releases) for versioned source and, when published, the OpenAI submission ZIP. The ZIP contains only the tracked plugin manifest, assets, skill, dependency declaration, and documentation/license files.
+
 ## License
 
-A repository license has not yet been selected. Public visibility alone does not grant open-source reuse rights. Review the applicable terms of third-party dependencies, including [PyMuPDF](https://pymupdf.readthedocs.io/en/latest/about.html), before redistributing them.
+Resume Helper is licensed under **AGPL-3.0-only**. See [LICENSE](LICENSE) and [third-party dependency notices](THIRD_PARTY_NOTICES.md). PyMuPDF is available under AGPL v3 or a separate commercial license; dependencies are installed separately and are not bundled in the plugin archive. Review applicable obligations before redistributing or offering modified versions as a network service.

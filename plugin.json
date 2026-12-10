@@ -20,7 +20,7 @@
     "com.openai": {
       "interface": {
         "displayName": "Resume Helper",
-        "shortDescription": "Audit resumes with evidence, not ATS scores.",
+        "shortDescription": "Evidence-based resume audits",
         "longDescription": "Review resumes and job descriptions, inspect PDF text extraction and hyperlinks, compare versions, and identify supported experience and unresolved gaps. The skill uses local Python diagnostics when available and reports unavailable checks explicitly.",
         "developerName": "arthur422tp",
         "category": "Productivity",
@@ -34,8 +34,15 @@
         ],
         "brandColor": "#176B67",
         "composerIcon": "./assets/icon.svg",
-        "logo": "./assets/icon.svg"
+        "logo": "./assets/icon.svg",
+        "capabilities": [
+          "PDF diagnostics",
+          "Resume review",
+          "Job description matching",
+          "Version comparison"
+        ]
       }
     }
-  }
+  },
+  "license": "AGPL-3.0-only"
 }

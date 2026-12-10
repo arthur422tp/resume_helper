@@ -17,10 +17,16 @@ class PackagingTests(unittest.TestCase):
         portable = load("plugin.json")
         for path in (".codex-plugin/plugin.json", ".claude-plugin/plugin.json"):
             manifest = load(path)
-            for key in ("name", "version", "description"):
+            for key in ("name", "version", "description", "license"):
                 self.assertEqual(portable[key], manifest[key])
         self.assertEqual(portable["$schema"],
                          "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json")
+        self.assertEqual(portable["license"], "AGPL-3.0-only")
+        self.assertTrue((ROOT / "LICENSE").is_file())
+        self.assertTrue((ROOT / "THIRD_PARTY_NOTICES.md").is_file())
+        interface = portable["extensions"]["com.openai"]["interface"]
+        self.assertLessEqual(len(interface["shortDescription"]), 30)
+        self.assertTrue(interface["capabilities"])
         skill = ROOT / "skills/resume-audit/SKILL.md"
         self.assertTrue(skill.is_file())
         self.assertIn(f'version: "{portable["version"]}"', skill.read_text(encoding="utf-8"))

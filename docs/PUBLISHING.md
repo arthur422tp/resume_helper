@@ -18,15 +18,17 @@ The last three commands require installed host CLIs. In the ChatGPT desktop app,
 
 ## Create an OpenAI submission ZIP
 
+The v0.3.0 release workflow runs tests and creates the allowlisted ZIP as a release asset. You can also build it manually from the tagged commit.
+
 The following command intentionally archives only tracked, explicitly selected package files from the current commit. It omits .git, marketplace catalogs, the Claude and compatibility manifests, tests, and untracked local resumes.
 
 ```bash
 mkdir -p dist
 git archive --format=zip --output=dist/resume-helper-0.3.0.zip HEAD \
-  plugin.json assets skills/resume-audit requirements.txt README.md PRIVACY.md
+  plugin.json assets skills/resume-audit requirements.txt README.md PRIVACY.md LICENSE THIRD_PARTY_NOTICES.md
 ```
 
-Update the filename for later versions. Inspect the archive before uploading; it must contain one plugin root with plugin.json, its referenced assets, and skills/resume-audit/SKILL.md. Add LICENSE to the archive after the maintainer selects a license. Never ship resumes or credentials. Do not bundle third-party binaries or dependencies without reviewing their licenses.
+Update the filename for later versions. Inspect the archive before uploading; it must contain one plugin root with plugin.json, its referenced assets, and skills/resume-audit/SKILL.md. Never ship resumes or credentials. Do not bundle third-party binaries or dependencies without reviewing their licenses.
 
 ## Public directory checklist
 
@@ -38,4 +40,4 @@ Update the filename for later versions. Inspect the archive before uploading; it
 
 See [OpenAI packaging](https://developers.openai.com/plugins/build/plugins), [OpenAI submission](https://developers.openai.com/plugins/deploy/submission), and [Claude Code marketplace documentation](https://code.claude.com/docs/en/plugin-marketplaces).
 
-Status: distribution configuration prepared; official submission, native-client smoke tests, and license selection remain maintainer tasks until verified.
+Status: distribution configuration prepared; official submission and native-client smoke tests remain maintainer tasks until verified. The project is licensed AGPL-3.0-only; see LICENSE and THIRD_PARTY_NOTICES.md.

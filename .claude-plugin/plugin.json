@@ -14,5 +14,6 @@
     "pdf",
     "job-matching",
     "agent-skills"
-  ]
+  ],
+  "license": "AGPL-3.0-only"
 }
