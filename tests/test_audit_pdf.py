@@ -72,5 +72,54 @@ class AuditTests(unittest.TestCase):
             self.assertEqual(audit.poppler("unused.pdf")["status"], "NOT RUN")
 
 
+    def test_reorder_classification(self):
+        self.assertIsNone(audit.compare_text("A B", "a  b"))
+        self.assertEqual(audit.compare_text("Name 中文 Python", "中文 Name Python")["severity"], "INFO")
+        a = " ".join(str(i) for i in range(12))
+        b = " ".join(str(i) for i in reversed(range(12)))
+        self.assertEqual(audit.compare_text(a, b)["code"], "broad_token_reorder")
+        self.assertEqual(audit.compare_text("Python RAG", "Python")["missing_token_count"], 1)
+        self.assertEqual(audit.compare_text("AI Engineer", "AIEngineer")["severity"], "WARN")
+
+    def test_target_terms_do_not_warn(self):
+        path = self.pdf("resume.pdf", "Python LangGraph")
+        with patch.object(audit, "poppler", return_value={"status": "NOT RUN"}):
+            report = audit.check(path, ["Python"], target_terms=["RAG", "Python"])
+        self.assertEqual(report["status"], "PASS")
+        self.assertEqual([t["status"] for t in report["target_term_coverage"]], ["ABSENT", "PRESENT"])
+        self.assertEqual(report["issues"], [])
+
+    def test_expected_term_missing(self):
+        with patch.object(audit, "poppler", return_value={"status": "NOT RUN"}):
+            report = audit.check(self.pdf("merged.pdf", "AIEngineer"), ["AI Engineer"])
+        self.assertEqual(report["status"], "WARN")
+        self.assertIn("expected_visible_term_missing", {i["code"] for i in report["issues"]})
+
+    def test_link_inspection_and_privacy(self):
+        path = self.root / "links.pdf"
+        with pymupdf.open() as doc:
+            page = doc.new_page()
+            page.insert_text((72, 72), "Profile")
+            page.insert_link({"kind": pymupdf.LINK_URI, "from": pymupdf.Rect(70, 55, 150, 76),
+                              "uri": "https://example.com/old"})
+            doc.save(path)
+        result = audit.inspect_links(path, [("Profile", "https://example.com/new")])
+        self.assertEqual(result["count"], 1)
+        self.assertEqual(result["issues"][0]["code"], "expected_link_target_mismatch")
+        self.assertNotIn("records", result)
+        self.assertEqual(result["reachability"], "NOT RUN")
+        self.assertEqual(audit.inspect_links(path, include_links=True)["records"][0]["label"], "Profile")
+        self.assertEqual(audit.inspect_links(path, [("Profile", "https://example.com/old")])["issues"], [])
+        self.assertEqual(audit.inspect_links(path, [("Other", "https://example.com")])["issues"][0]["code"],
+                         "expected_link_label_missing")
+
+    def test_uri_syntax(self):
+        self.assertIsNone(audit.inspect_uri("https://example.com/path"))
+        self.assertIsNone(audit.inspect_uri("mailto:test@example.com"))
+        self.assertEqual(audit.inspect_uri("https:///path"), "malformed_link_target")
+        self.assertEqual(audit.inspect_uri("https://example.com:bad"), "malformed_link_target")
+        self.assertEqual(audit.inspect_uri("file:///tmp/example"), "unsupported_link_scheme")
+
+
 if __name__ == "__main__":
     unittest.main()

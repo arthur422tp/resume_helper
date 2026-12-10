@@ -14,10 +14,11 @@
 
 | Dimension | Status | Reason / evidence |
 | --- | --- | --- |
-| ATS compatibility | | |
+| ATS compatibility / parser fidelity | | |
+| Hyperlink integrity (offline; reachability separately) | | |
 | Technical accuracy | | |
 | Evidence grounding | | |
-| Keyword coverage | | |
+| Target keyword coverage (not parser fidelity) | | |
 | Role alignment | | |
 | Human readability | | |
 | Regression | | |

@@ -1,5 +1,6 @@
 """Local, deterministic PDF diagnostics; no commercial ATS simulation."""
 import argparse
+from collections import Counter
 import difflib
 import json
 from pathlib import Path
@@ -8,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import unicodedata
+from urllib.parse import urlsplit
 
 
 def normalize(text):
@@ -34,6 +36,92 @@ def inspect_text(text):
     return issues
 
 
+def compare_text(a, b):
+    """Conservative token diagnostics; INFO is not proof of semantic equivalence."""
+    a, b = normalize(a).split(), normalize(b).split()
+    if a == b:
+        return None
+    if Counter(a) != Counter(b):
+        lost, added = Counter(a) - Counter(b), Counter(b) - Counter(a)
+        return {"code": "token_content_difference", "severity": "WARN",
+                "missing_token_count": sum(lost.values()),
+                "added_token_count": sum(added.values())}
+    start = 0
+    while start < len(a) and a[start] == b[start]:
+        start += 1
+    end = len(a)
+    while end > start and a[end - 1] == b[end - 1]:
+        end -= 1
+    return {"code": "local_token_reorder" if end - start <= 8 else "broad_token_reorder",
+            "severity": "INFO" if end - start <= 8 else "WARN",
+            "changed_span_tokens": end - start}
+
+
+def inspect_uri(uri):
+    """Syntax only; never resolve or visit targets."""
+    if not uri or any(c.isspace() or unicodedata.category(c) == "Cc" for c in uri):
+        return "malformed_link_target"
+    try:
+        parsed = urlsplit(uri)
+        if parsed.scheme in ("http", "https"):
+            if not parsed.hostname:
+                return "malformed_link_target"
+            _ = parsed.port
+        elif parsed.scheme == "mailto":
+            if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", parsed.path):
+                return "malformed_link_target"
+        else:
+            return "unsupported_link_scheme"
+    except ValueError:
+        return "malformed_link_target"
+    return None
+
+
+def inspect_links(path, expected_links=(), include_links=False):
+    import pymupdf
+
+    records, issues = [], []
+    with pymupdf.open(path) as doc:
+        for page_no, page in enumerate(doc, 1):
+            for index, link in enumerate(page.get_links(), 1):
+                label = page.get_textbox(link["from"]).strip()
+                uri = link.get("uri", "")
+                location = {"page": page_no, "link": index}
+                records.append({**location, "label": label, "target": uri,
+                                "kind": link["kind"]})
+                if link["kind"] != pymupdf.LINK_URI:
+                    issues.append({**location, "code": "non_uri_link", "severity": "INFO"})
+                    continue
+                error = inspect_uri(uri)
+                if error:
+                    issues.append({**location, "code": error, "severity": "WARN"})
+                if re.match(r"^https?://", label, re.I):
+                    shown = label
+                elif re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", label):
+                    shown = "mailto:" + label
+                else:
+                    shown = None
+                if shown is not None and shown != uri:
+                    issues.append({**location, "code": "literal_link_label_mismatch",
+                                   "severity": "WARN"})
+    for label, expected in expected_links:
+        candidates = [r for r in records if normalize(r["label"]) == normalize(label)]
+        if not candidates:
+            issues.append({"code": "expected_link_label_missing", "severity": "WARN"})
+        elif len(candidates) != 1:
+            issues.append({"code": "expected_link_label_ambiguous", "severity": "WARN",
+                           "candidate_count": len(candidates)})
+        elif candidates[0]["target"] != expected:
+            r = candidates[0]
+            issues.append({"code": "expected_link_target_mismatch", "severity": "WARN",
+                           "page": r["page"], "link": r["link"]})
+    result = {"count": len(records), "expected_count": len(expected_links),
+              "issues": issues, "reachability": "NOT RUN"}
+    if include_links:
+        result["records"] = records
+    return result
+
+
 def extract(path):
     import pymupdf
 
@@ -50,8 +138,9 @@ def extract(path):
             issues = inspect_text(raw)
             if not raw.strip():
                 issues.append({"code": "no_extractable_text", "severity": "WARN"})
-            if normalize(raw) != normalize(sorted_text):
-                issues.append({"code": "order_or_spacing_difference", "severity": "WARN"})
+            difference = compare_text(raw, sorted_text)
+            if difference:
+                issues.append(dict(difference, comparison="pymupdf_raw_vs_sorted"))
             pages.append({"page": i, "raw": raw, "sorted": sorted_text, "issues": issues})
     return pages
 
@@ -74,34 +163,45 @@ def join_pages(pages, key="raw"):
     return "\n".join(p[key] for p in pages)
 
 
-def check(path, terms, include_text=False):
+def check(path, terms=(), include_text=False, *, target_terms=(),
+          expected_links=(), include_links=False):
     pages = extract(path)
     raw, sorted_text = join_pages(pages), join_pages(pages, "sorted")
     independent = poppler(path)
     engines = {"pymupdf_raw": raw, "pymupdf_sorted": sorted_text}
     if independent["status"] == "RUN":
         engines["poppler_layout"] = independent["text"]
-    coverage = [
-        {"term": term, "found": {name: has_term(text, term) for name, text in engines.items()}}
-        for term in terms
-    ]
-    issues = [
-        dict(issue, page=page["page"])
-        for page in pages for issue in page["issues"]
-    ]
-    for item in coverage:
+
+    def coverage(requested):
+        return [{"term": term, "found": {name: has_term(text, term)
+                 for name, text in engines.items()}} for term in requested]
+
+    expected = coverage(terms)
+    targets = coverage(target_terms)
+    issues = [dict(issue, page=p["page"]) for p in pages for issue in p["issues"]]
+    for item in expected:
         if not all(item["found"].values()):
-            issues.append({"code": "requested_term_missing_in_some_or_all_extractors",
-                           "severity": "WARN", **item})
-    if independent["status"] == "RUN" and normalize(raw) != normalize(independent["text"]):
-        issues.append({"code": "cross_extractor_text_difference", "severity": "WARN"})
+            issues.append({"code": "expected_visible_term_missing", "severity": "WARN", **item})
+    if independent["status"] == "RUN":
+        difference = compare_text(raw, independent["text"])
+        if difference:
+            issues.append(dict(difference, comparison="pymupdf_raw_vs_poppler"))
+    links = inspect_links(path, expected_links, include_links)
     report = {
-        "status": "WARN" if issues else "PASS",
-        "scope": "scripted text checks only; visual and semantic review not performed",
+        "schema_version": "0.2.0",
+        "status": "WARN" if any(i["severity"] == "WARN" for i in issues + links["issues"]) else "PASS",
+        "scope": "scripted PDF checks only; visual and semantic review not performed",
         "page_count": len(pages),
         "pages": [{"page": p["page"], "characters": len(p["raw"])} for p in pages],
         "issues": issues,
-        "term_coverage": coverage,
+        "expected_term_coverage": expected,
+        "term_coverage": expected,  # legacy alias
+        "target_term_coverage": [
+            dict(item, status="PRESENT" if all(item["found"].values())
+                 else "ABSENT" if not any(item["found"].values()) else "MIXED")
+            for item in targets
+        ],
+        "links": links,
         "independent_extractor": {k: v for k, v in independent.items() if k != "text"},
     }
     if include_text:
@@ -137,12 +237,23 @@ def main(argv=None):
     diff = commands.add_parser("diff")
     diff.add_argument("old")
     diff.add_argument("new")
-    for cmd in (audit, diff):
-        cmd.add_argument("--term", action="append", default=[])
+    audit.add_argument("--expected-term", "--term", dest="term", action="append", default=[])
+    audit.add_argument("--target-term", action="append", default=[])
+    audit.add_argument("--expected-link", action="append", default=[], metavar="LABEL=URI")
+    audit.add_argument("--include-links", action="store_true")
+    diff.add_argument("--term", action="append", default=[])
     args = parser.parse_args(argv)
     try:
         if args.command == "check":
-            report = check(args.pdf, args.term, args.include_text)
+            expected_links = []
+            for pair in args.expected_link:
+                label, sep, uri = pair.partition("=")
+                if not sep or not label.strip() or inspect_uri(uri):
+                    raise ValueError("expected-link must be LABEL=valid http(s) or mailto URI")
+                expected_links.append((label, uri))
+            report = check(args.pdf, args.term, args.include_text,
+                           target_terms=args.target_term, expected_links=expected_links,
+                           include_links=args.include_links)
         else:
             report = compare(args.old, args.new, args.term)
         print(json.dumps(report, ensure_ascii=True, indent=2))
