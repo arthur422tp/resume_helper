@@ -1,0 +1,20 @@
+{
+  "name": "resume-helper-marketplace",
+  "interface": {
+    "displayName": "Resume Helper Marketplace"
+  },
+  "plugins": [
+    {
+      "name": "resume-helper",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

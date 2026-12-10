@@ -8,7 +8,7 @@ description: >-
   Also applies to 履歷審查、ATS 檢查、履歷版本比較與職缺匹配.
 compatibility: Python 3.10+ and PyMuPDF for scripted PDF checks; optional Poppler pdftotext. Manual review supported when tools are unavailable.
 metadata:
-  version: "0.2.0"
+  version: "0.3.0"
 ---
 
 # Resume audit
@@ -39,7 +39,7 @@ Combine modes where useful. Read only relevant references. Default to full-audit
 ## Workflow
 
 1. Identify exact input versions, target role, language, and available verified candidate facts. Retrieve authorized personal context only as needed. Prefer the user's current corrections over stale notes. Separate candidate assertions from independently verified facts.
-2. For PDFs run `python scripts/audit_pdf.py check <file> --include-text` from the skill directory, adding repeated `--expected-term` only for exact terms confirmed visible in the PDF, and `--target-term` for role/JD vocabulary (missing targets do not affect parser status). Use `--include-links` only when inspection requires link details; compare known targets using `--expected-link 'Label=URI'` without visiting them. For comparisons run `python scripts/audit_pdf.py diff <old> <new>`. Resolve paths safely. If the environment cannot execute the script, use available PDF tools or mark the checks NOT RUN. For DOCX/text use appropriate extraction tools and report what was actually inspected.
+2. For PDFs run `python scripts/audit_pdf.py check <file> --include-text` from the skill directory, adding repeated `--expected-term` only for exact terms confirmed visible in the PDF, and `--target-term` for role/JD vocabulary (missing targets do not affect parser status). Use `--include-links` only when inspection requires link details; compare known targets using `--expected-link 'Label=URI'` without visiting them. For comparisons run `python scripts/audit_pdf.py diff <old> <new>`. Use the installed skill directory (not the user's working directory) to locate the script, resolve input paths to absolute paths before changing directories, and quote them. Use an available Python 3.10+ interpreter with PyMuPDF; do not install dependencies or make network requests without user authorization. If the environment cannot execute the script, use available PDF tools or mark the checks NOT RUN. For DOCX/text use appropriate extraction tools and report what was actually inspected.
 3. Compare extracted text with rendered pages (visually inspect every page for full-audit/ats-check if possible). Cross-check alternate extraction orders and independent parser when available. Inspect suspected merged words, especially in titles, technical terms, dates and contact data. Review token-content vs local/broad reorder diagnostics in context; INFO is a heuristic, not proof of correctness. Inspect hyperlinks for syntax and expected targets; reachability is NOT RUN unless separately authorized and tested. No universal concatenation detector exists; do not claim one.
 4. Review each relevant dimension using the selected references. Tie every material finding to page/section/quote or verified source; redact contact details in output where possible. Label inference and unknowns.
 5. If prior version exists, examine line diff plus semantic change, especially lost technical detail, changes to scope and newly unsupported claims. Reordering alone is not a regression.

@@ -21,7 +21,51 @@ No application server, database, framework, or separate LLM API key is required.
 
 **What it does not do:** reproduce a commercial ATS's ranking, predict acceptance rates, fabricate achievements, or rewrite a good resume just to increase a score.
 
-## Quick start
+## Install as a plugin (recommended for marketplace users)
+
+Resume Helper includes a custom GitHub-backed marketplace for Codex and Claude Code. This is not an official directory listing. While the repository is private, only users with repository access can fetch it. Choose marketplace installation **or** manual skill installation to avoid duplicate skill entries.
+
+### Codex marketplace
+
+In your terminal:
+
+```bash
+codex plugin marketplace add arthur422tp/resume_helper
+codex plugin marketplace list
+python -m pip install "PyMuPDF>=1.24,<2"
+```
+
+Open or restart the ChatGPT desktop app, open Plugins Directory, select **Resume Helper Marketplace**, and install **Resume Helper**. In a new Codex session opened in your private resume workspace, select the installed skill via the skill picker or ask:
+
+```text
+Use Resume Helper to audit ./resume.pdf.
+Run the bundled PDF diagnostics and show only material issues.
+```
+
+For updates, run `codex plugin marketplace upgrade resume-helper-marketplace` and refresh the installed plugin. Local development: clone this repository and run `codex plugin marketplace add .` from the repository root instead. See [OpenAI packaging documentation](https://developers.openai.com/plugins/build/plugins).
+
+### Claude Code marketplace
+
+In your terminal:
+
+```bash
+claude plugin marketplace add arthur422tp/resume_helper
+claude plugin install resume-helper@resume-helper-marketplace
+python -m pip install "PyMuPDF>=1.24,<2"
+```
+
+Start a new Claude Code session in your private resume workspace:
+
+```text
+/resume-helper:resume-audit Audit ./resume.pdf against ./job-description.txt.
+Identify supported requirements and unresolved gaps.
+```
+
+Use `claude plugin list` to inspect installed plugins. Update through Claude Code's plugin manager. For local development, clone the repository and use `claude plugin marketplace add .` from its root. See [Claude Code marketplace documentation](https://code.claude.com/docs/en/plugin-marketplaces).
+
+Marketplace installation does not automatically install Python dependencies. Install them into the interpreter available to the agent and approve only the local file and script permissions needed. If unavailable, the skill must report scripted checks as NOT RUN.
+
+## Manual installation / quick start
 
 Requirements: Git, Python 3.10+, and an existing Codex or Claude Code installation for agent-assisted review. For script-only use, an agent is not required.
 
@@ -93,7 +137,7 @@ Official guide: [Claude Code skills](https://code.claude.com/docs/en/skills).
 
 The shell examples above target macOS/Linux/WSL. On Windows, copy the folder with File Explorer or PowerShell into the corresponding user/project directory. Restart the agent if the installed skill does not appear. To update, pull the repository and replace the installed skill folder with the new version (preserve any personal customizations separately).
 
-These instructions describe local skill discovery, not a published plugin or marketplace integration. For cloud agents, the skill, input files, Python dependencies, and permission to run scripts must exist in that agent's execution environment. If scripts are unavailable, ask for manual review and explicit NOT RUN results for unavailable checks.
+These manual instructions install a standalone skill rather than the marketplace plugin. For cloud agents, the skill, input files, Python dependencies, and permission to run scripts must exist in that agent's execution environment. If scripts are unavailable, ask for manual review and explicit NOT RUN results for unavailable checks.
 
 ## How to talk to your agent
 
@@ -109,7 +153,7 @@ Provide the input files, target role or job description, and desired output. You
 | `market-review` | Compare my resume to these dated job postings. Distinguish missing keywords from learning gaps. |
 | `targeted-revision` | Suggest a truthful version tailored to this JD. Keep the original unchanged. |
 
-Prefix these requests with `$resume-audit` in Codex or `/resume-audit` in Claude Code to explicitly invoke the installed skill.
+For standalone skills, prefix requests with `$resume-audit` in Codex or `/resume-audit` in Claude Code. For marketplace installations, select the installed skill in Codex or use `/resume-helper:resume-audit` in Claude Code.
 
 Chinese prompts work as well:
 
@@ -186,6 +230,13 @@ flowchart LR
 ```text
 resume_helper/
 ├── README.md
+├── plugin.json
+├── .codex-plugin/plugin.json
+├── .agents/plugins/marketplace.json
+├── .claude-plugin/ (manifest and marketplace)
+├── assets/icon.svg
+├── PRIVACY.md
+├── docs/PUBLISHING.md
 ├── requirements.txt
 ├── skills/resume-audit/
 │   ├── SKILL.md
@@ -219,7 +270,9 @@ python -m unittest discover -s tests -v
 
 The tests generate synthetic PDFs and cover extraction, term matching, token reordering, hyperlink inspection, and version diffs. The GitHub Actions workflow is configured for Python 3.10 and 3.12.
 
-The current skill version is **0.2.0**. Contributions and issue reports should include reproducible, anonymized or synthetic examples. Keep candidate-specific knowledge outside the skill.
+The current package and skill version is **0.3.0**. Contributions and issue reports should include reproducible, anonymized or synthetic examples. Keep candidate-specific knowledge outside the skill.
+
+For packaging and official submission instructions, see [Publishing](docs/PUBLISHING.md). For privacy information, see [Privacy](PRIVACY.md).
 
 ## License
 

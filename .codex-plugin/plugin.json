@@ -1,0 +1,37 @@
+{
+  "name": "resume-helper",
+  "version": "0.3.0",
+  "description": "Evidence-based resume auditing, PDF diagnostics, ATS compatibility checks, and job-description matching.",
+  "author": {
+    "name": "arthur422tp",
+    "url": "https://github.com/arthur422tp"
+  },
+  "homepage": "https://github.com/arthur422tp/resume_helper",
+  "repository": "https://github.com/arthur422tp/resume_helper",
+  "keywords": [
+    "resume",
+    "ats",
+    "pdf",
+    "job-matching",
+    "agent-skills"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Resume Helper",
+    "shortDescription": "Audit resumes with evidence, not ATS scores.",
+    "longDescription": "Review resumes and job descriptions, inspect PDF text extraction and hyperlinks, compare versions, and identify supported experience and unresolved gaps. The skill uses local Python diagnostics when available and reports unavailable checks explicitly.",
+    "developerName": "arthur422tp",
+    "category": "Productivity",
+    "websiteURL": "https://github.com/arthur422tp/resume_helper",
+    "supportURL": "https://github.com/arthur422tp/resume_helper/issues",
+    "privacyPolicyURL": "https://github.com/arthur422tp/resume_helper/blob/main/PRIVACY.md",
+    "defaultPrompt": [
+      "Audit my resume for ATS compatibility and evidence quality.",
+      "Match my resume to this job description without inventing qualifications.",
+      "Compare my old and new resumes and flag meaningful regressions."
+    ],
+    "brandColor": "#176B67",
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/icon.svg"
+  }
+}

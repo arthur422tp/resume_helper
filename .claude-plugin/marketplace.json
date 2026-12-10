@@ -1,0 +1,14 @@
+{
+  "name": "resume-helper-marketplace",
+  "description": "Evidence-based resume review tools.",
+  "owner": {
+    "name": "arthur422tp"
+  },
+  "plugins": [
+    {
+      "name": "resume-helper",
+      "source": "./",
+      "description": "Evidence-based resume auditing, PDF diagnostics, ATS compatibility checks, and job-description matching."
+    }
+  ]
+}
