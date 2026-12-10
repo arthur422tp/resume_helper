@@ -1,5 +1,7 @@
 # Resume Helper
 
+**English** | [繁體中文](README.zh-TW.md)
+
 **Audit your resume with evidence, not an opaque ATS score.**
 
 Resume Helper is a reusable [Agent Skill](https://agentskills.io/specification) for Codex, Claude Code, and other compatible agents. It combines deterministic PDF diagnostics with agent-guided resume review, job-description matching, and version comparison.
@@ -230,6 +232,7 @@ flowchart LR
 ```text
 resume_helper/
 ├── README.md
+├── README.zh-TW.md
 ├── plugin.json
 ├── .codex-plugin/plugin.json
 ├── .agents/plugins/marketplace.json
