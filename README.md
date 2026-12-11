@@ -154,6 +154,7 @@ Provide the input files, target role or job description, and desired output. You
 | `jd-match` | Match resume.pdf to job-description.txt. Separate required and preferred qualifications. |
 | `market-review` | Compare my resume to these dated job postings. Distinguish missing keywords from learning gaps. |
 | `targeted-revision` | Suggest a truthful version tailored to this JD. Keep the original unchanged. |
+| `prepare-resume-for-job` | For this job, decide REUSE_EXISTING, TAILOR_RECOMMENDED, or NEEDS_CANDIDATE_INPUT. Preserve the master resume. |
 
 For standalone skills, prefix requests with `$resume-audit` in Codex or `/resume-audit` in Claude Code. For marketplace installations, select the installed skill in Codex or use `/resume-helper:resume-audit` in Claude Code.
 
@@ -248,6 +249,7 @@ resume_helper/
 ├── templates/
 │   ├── candidate-profile.template.md
 │   └── evidence-ledger.template.md
+├── examples/synthetic/
 ├── skills/resume-audit/
 │   ├── SKILL.md
 │   ├── scripts/audit_pdf.py

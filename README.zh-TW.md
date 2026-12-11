@@ -172,6 +172,7 @@ Claude Code 也可以根據自然語言需求自動選擇 Skill。請依照客�
 | `jd-match` | 比對 resume.pdf 與 job-description.txt，區分必要與加分條件。 |
 | `market-review` | 依據這些附有日期的職缺分析履歷，區分關鍵字缺漏與能力差距。 |
 | `targeted-revision` | 針對這份 JD 提出符合事實的履歷版本，保留原始檔案不變。 |
+| `prepare-resume-for-job` | 針對此職缺決定 REUSE_EXISTING、TAILOR_RECOMMENDED 或 NEEDS_CANDIDATE_INPUT，並保留 master 履歷。 |
 
 獨立 Skill 可透過 Codex 的 `$resume-audit` 或 Claude Code 的 `/resume-audit` 呼叫；Marketplace 安裝則可在 Codex 選取已安裝的 Skill，或在 Claude Code 使用 `/resume-helper:resume-audit`。
 
@@ -270,6 +271,7 @@ resume_helper/
 ├── templates/
 │   ├── candidate-profile.template.md
 │   └── evidence-ledger.template.md
+├── examples/synthetic/
 ├── skills/resume-audit/
 │   ├── SKILL.md
 │   ├── scripts/audit_pdf.py
