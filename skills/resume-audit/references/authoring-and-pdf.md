@@ -15,7 +15,8 @@ controlled editing. Never overwrite the master resume or master authoring source
 3. Edit only the copy. Change ordering, emphasis, wording, or selected evidence
    only where supported. Do not invent skills, metrics, or achievements.
 4. If only a PDF exists, do not silently reconstruct an authoring source. Ask
-   for approval before reconstruction, or keep `REUSE_EXISTING`.
+   for the editable source or approval to use the bundled default LaTeX template;
+   otherwise keep the original or provide content-only suggestions.
 
 ## PDF production toolchains
 
@@ -25,9 +26,7 @@ controlled editing. Never overwrite the master resume or master authoring source
 | LaTeX | `python scripts/render_latex_resume.py <copy.tex> <out.pdf> --engine xelatex --trusted-source` (select original engine) | Mark PDF production `NOT RUN` and explain |
 | DOCX / other | Host-provided verified toolchain only | Mark PDF production `NOT RUN` and explain |
 
-The Markdown renderer is intentionally simple. It is not a full typesetting
-system. Prefer the candidate's existing LaTeX/DOCX toolchain when that is the
-approved authoring source.
+The candidate's existing editable source and toolchain take priority. The optional [single-file LaTeX template](../assets/latex/README.md) is available for approved new layouts. Markdown is a draft/preview fallback, not the default final production route.
 
 Preserve the master PDF and the master authoring source. Write outputs under a
 job-specific directory.

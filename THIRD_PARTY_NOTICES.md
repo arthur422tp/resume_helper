@@ -15,3 +15,7 @@ Development CI uses [actions/checkout](https://github.com/actions/checkout) and 
 If you distribute a modified or combined covered work or provide a modified covered program over a network, comply with applicable AGPL source, notice, and license obligations. A commercial license for PyMuPDF does not by itself change the license of Resume Helper. Do not remove upstream notices or redistribute separately installed dependencies without checking their terms. This notice is not legal advice.
 
 User-provided resumes, job descriptions and audit results are not licensed under AGPL merely because the tool processes them.
+
+## Default resume template
+
+The default LaTeX asset is adapted from [Jake's Resume](https://www.overleaf.com/latex/templates/jakes-resume/syzfjbzwjncs) (Jake Gutierrez, MIT), based on [sb2nov/resume](https://github.com/sb2nov/resume) (Sourabh Bajaj, MIT). Upstream attribution and MIT permission terms are retained in [the template notice](skills/resume-audit/assets/latex/LICENSE-MIT.txt). The upstream format, not personal resume content, is reused. XeLaTeX packages and fonts are installed separately and not bundled.
