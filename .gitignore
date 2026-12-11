@@ -3,6 +3,7 @@ __pycache__/
 .venv/
 .pytest_cache/
 *.pdf
+!tests/fixtures/job_application/*.pdf
 *.docx
 *.tex
 *.log

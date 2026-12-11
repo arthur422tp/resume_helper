@@ -1,0 +1,11 @@
+Title: Synthetic Platform Engineer
+Employer: Example Corp (fixture)
+Posted: 2026-01-01
+
+Requirements:
+- Experience with Python
+- Production Kubernetes operations (required)
+- On-call incident response ownership
+
+Preferred:
+- Terraform multi-account design

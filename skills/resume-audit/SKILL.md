@@ -33,6 +33,9 @@ metadata:
 | jd-match | JD and resume supplied | [JD](references/jd-matching.md), [evidence](references/evidence-validation.md) |
 | market-review | target market coverage | [JD](references/jd-matching.md), [rubric](references/review-rubric.md) |
 | targeted-revision | tailoring or rewriting | [JD](references/jd-matching.md), [evidence](references/evidence-validation.md), [rubric](references/review-rubric.md) |
+| job-application | prepare application package (resume path + check report + skip_tailor) for one job | [bundle contract](references/job-application-bundle.md), [JD](references/jd-matching.md), [evidence](references/evidence-validation.md) |
+
+`job-application` is **contract-first (Phase 0)**. Validate I/O with `scripts/job_application_schema.py`. Do not invent a full orchestrator here yet; do **not** auto-apply or submit—apply remains human-gated.
 
 Combine modes where useful. Read only relevant references. Default to full-audit for general review of a newly supplied resume, quick-review only if requested. If no JD or earlier version is available, mark that dimension NOT RUN; do not invent it. If no resume is available, request it.
 

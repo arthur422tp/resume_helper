@@ -1,0 +1,11 @@
+Title: Synthetic Software Engineer
+Employer: Example Corp (fixture)
+Posted: 2026-01-01
+
+Requirements:
+- Experience with Python
+- Familiarity with FastAPI or similar web frameworks
+- Clear written communication
+
+Preferred:
+- Internal tooling experience

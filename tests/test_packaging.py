@@ -30,7 +30,12 @@ class PackagingTests(unittest.TestCase):
         skill = ROOT / "skills/resume-audit/SKILL.md"
         self.assertTrue(skill.is_file())
         self.assertIn(f'version: "{portable["version"]}"', skill.read_text(encoding="utf-8"))
-        for path in ("scripts/audit_pdf.py", "assets/audit-report-template.md"):
+        for path in (
+            "scripts/audit_pdf.py",
+            "scripts/job_application_schema.py",
+            "assets/audit-report-template.md",
+            "references/job-application-bundle.md",
+        ):
             self.assertTrue((skill.parent / path).is_file())
 
     def test_icons(self):
