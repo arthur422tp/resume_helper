@@ -2,386 +2,251 @@
 
 [English](README.md) | **繁體中文**
 
-**以證據稽核履歷，而不是追求不透明的 ATS 分數。**
+**維護一份基本履歷，讓你的 AI Agent 根據找到的職缺，進行有證據支持的客製化微調。**
 
-Resume Helper 是一套可重複使用的 [Agent Skill](https://agentskills.io/specification)，適用於 Codex、Claude Code 及其他相容的 Agent。結合確定性 PDF 診斷（Deterministic PDF Diagnostics）與 Agent 輔助的履歷審查、職缺需求匹配及版本比較。
+Resume Helper 是一套可重複使用的 [Agent Skill](https://agentskills.io/specification)，適用於個人 AI Agent、Codex、Claude Code 及其他相容環境。協助 Agent 稽核履歷、比對職缺需求與實際經歷、判斷是否需要微調，並產生經驗證的職缺專用履歷，保留原始版本。
 
-不需要額外架設應用程式伺服器、資料庫、框架或準備獨立的 LLM API Key。Agent 負責語意理解與推論，內建 Python 腳本則提供可重現的診斷結果。
+不需要額外架設伺服器、資料庫、MCP Server 或準備獨立 LLM API Key。既有 Agent 負責搜尋與推論；Resume Helper 提供履歷專用規則、模板及確定性 PDF 診斷。
 
-## 快速開始：選擇你要做的事
+> **版本提醒：** 本 README 描述 main 的開發版本。已發布的 v0.3.0 封裝早於 LaTeX 客製化流程；請使用最新版 main。實際安裝及執行能力仍取決於各 Agent 環境。
 
-依下方任一方式安裝 Skill，將完整 Skill 目錄與履歷提供給 Agent，並使用私人工作目錄。不要把個人資料上傳至本公開 Repository。
+## 1. 搭配個人求職 Agent
 
-| 使用目的 | 需要提供 | 產出 |
-| --- | --- | --- |
-| 稽核履歷 | PDF | 問題與修改建議，不需 TeX |
-| 職缺匹配 | PDF + JD | 沿用或客製化建議 |
-| 生成客製化履歷 | PDF + JD | 修改後的 .tex，編譯與驗證成功時另附 PDF |
-| 保留自訂版型 | PDF + JD + 原始 LaTeX 專案及資源 | 使用原字型、版型及編譯器的修改副本 |
+如果你已經使用 AI Agent 搜尋或監控職缺，這就是主要使用情境。不需要每次手動複製 JD 到新對話。
 
-**1. 只稽核，不修改**
+讓 Agent 在私人工作區存取完整 Skill、基本履歷 PDF 及求職偏好；也可提供原始 LaTeX 專案、職涯 Profile 和 Evidence Ledger。個人 Agent 透過自己的工具取得職缺，再將每個相關職缺的實際 JD 及求職者資料交給 Resume Helper。
 
-~~~text
-使用 Resume Helper 稽核 resume.pdf，以 AI Engineer 為目標。
-執行 PDF 診斷，只提出有實質影響的修改建議。
-不要修改或重新生成履歷。
+~~~mermaid
+flowchart TD
+    A[個人 Agent 找到適合職缺] --> B[Resume Helper: prepare-resume-for-job]
+    C[基本履歷及已確認職涯資料] --> B
+    B --> D{履歷處理決策}
+    D -->|REUSE_EXISTING| E[保留原始 PDF]
+    D -->|TAILOR_RECOMMENDED| F[經授權微調職缺專用副本]
+    D -->|NEEDS_CANDIDATE_INPUT| G[詢問重要缺漏]
+    F --> H[原始 LaTeX 或內建模板]
+    H --> I[編譯與驗證]
+    I --> J[交付來源 PDF 及變更紀錄]
+    E --> K[交付原始 PDF 供審查]
+    J --> L[使用者確認後才能投遞]
+    K --> L
 ~~~
 
-**2. 使用預設模板生成客製化履歷**
+### 可以直接交給求職 Agent 的指令
 
 ~~~text
-使用 Resume Helper 比對 resume.pdf 與 job-description.md。
-若值得客製化，使用內建 LaTeX 模板修改內容並保留樣式。
-檢查 TeX 編譯器、套件和字型，取得授權後安裝缺少的依賴，
-再編譯 PDF 並驗證。交付 .tex、PDF 和驗證報告。
-保留原始履歷，不要自動投遞。
+每當你找到符合我求職偏好的職缺，請使用 Resume Helper，
+將實際 JD 與我的基本履歷進行比對。
+如果原版已足夠適合，直接沿用，不必修改。
+如果小幅且符合事實的調整能實質提升相關性，
+可以準備一份職缺專用副本；優先使用我提供的 LaTeX，
+否則使用內建模板。只使用已確認經歷，重要缺漏先詢問我。
+檢查編譯環境，取得授權後安裝缺少的 TeX 依賴，
+編譯並驗證，回報職缺連結、匹配結果、修改內容及履歷檔案。
+不要覆寫我的基本履歷，也不要未經同意自動投遞。
 ~~~
 
-**3. 使用自己的 LaTeX 版型**
+若 Agent 支援排程，可將這段指令加入原有求職監控流程。**Resume Helper 本身不搜尋職缺、不執行排程、不管理個人長期記憶，也不自動投遞。** 搜尋、JD 取得、工作區及權限皆由 Host Agent 提供。
 
-~~~text
-使用 Resume Helper 針對 job-description.md 客製化 resume.pdf。
-我的 LaTeX 專案在 ./resume-source/，入口為 resume.tex。
-保留原始字型、Macro、Geometry 及編譯器，
-僅修改職缺專用副本，編譯驗證後交付來源與 PDF。
-~~~
+### 什麼是客製化微調？
 
-只有 PDF 也能使用，正式生成預設採用 [default.tex](skills/resume-audit/assets/latex/default.tex)，不要求使用者會寫 LaTeX。如果希望保留另一套原始設計，請提供該版型來源。Agent 必須檢查 TeX 環境並先嘗試安裝已授權的缺漏依賴；若安裝受限，仍須交付修改後的 .tex，不得改用其他 Renderer 假裝完成。詳見 [TeX 環境設定](skills/resume-audit/references/tex-environment.md)。
+只做具有實質價值的最小修改，例如強調相關經歷、調整職涯標題、Bullet 順序與文字表述、選擇有證據的技能。不能捏造資格、成果數字或工作範圍。原版已足夠時就沿用，不為每份 JD 強制重寫。每次均從已確認的基本履歷出發，而非在之前的客製化版本上累積修改。
 
-## 核心功能
-
-| 功能 | 方法 |
+| 決策 | 行為 |
 | --- | --- |
-| ATS 相容性 | 以不同順序抽取 PDF 文字，並可選擇使用 Poppler 交叉驗證 |
-| 解析保真度（Parser Fidelity） | 檢查可見詞組、異常 Unicode 字元及 Token 順序／內容差異 |
-| 關鍵字覆蓋 | 獨立於解析狀態，回報目標詞組的 PRESENT、MIXED 或 ABSENT 狀態 |
-| 超連結檢查 | 離線檢查 PDF 連結標註及預期 URL 目標 |
-| 履歷回歸檢查 | 比較兩份 PDF 履歷，識別具有實質意義的變化 |
-| 證據審查 | 區分充分支持的經歷、部分證據及未知資訊 |
-| JD 匹配 | 將個別職缺需求對應至求職者的經歷與證據 |
-| 針對性修訂 | 僅在有充分理由時提出符合事實的修改建議 |
-| 履歷生成 | 預設或自訂 LaTeX、Template Lock／來源差異、PDF 品質門檻與視覺審查 |
+| REUSE_EXISTING | 原始 PDF 不變 |
+| TAILOR_RECOMMENDED | 說明有價值的修改，經授權後另存專用版本 |
+| NEEDS_CANDIDATE_INPUT | 詢問會影響決策的重要證據或偏好 |
 
-**本工具不會：** 模擬商業 ATS 的實際排名演算法、預測錄取機率、捏造成就，或只是為了提高分數而改寫一份已經足夠好的履歷。
+詳見 [Agent 整合契約](docs/AGENT_INTEGRATION.zh-TW.md) 及 [合成案例](examples/synthetic/README.md)。
 
-## 透過 Marketplace 安裝 Plugin（推薦給 Marketplace 使用者）
+## 2. 安裝
 
-Resume Helper 提供以 GitHub 為來源的 Codex 與 Claude Code 自建 Marketplace。這並不等同於官方 Plugin Directory 上架。Repository 已公開，但官方目錄審核與社群 Marketplace 分發是不同的流程。
-
-請選擇 **Marketplace 安裝**或**手動 Skill 安裝**其中一種，避免重複載入 Skill。
+Marketplace 與手動 Skill 安裝擇一即可。這是社群自建 Marketplace，不代表官方目錄上架。
 
 ### Codex Marketplace
 
-在終端機執行：
-
-```bash
+~~~bash
 codex plugin marketplace add arthur422tp/resume_helper
 codex plugin marketplace list
 python -m pip install "PyMuPDF>=1.24,<2"
-```
+~~~
 
-開啟或重新啟動 ChatGPT 桌面應用程式，進入 Plugins Directory，選擇 **Resume Helper Marketplace**，安裝 **Resume Helper**。
+在支援的 ChatGPT 桌面客戶端開啟 Plugins Directory，選擇 Resume Helper Marketplace 並安裝 Resume Helper。於私人履歷工作區開啟新 Session 並選取 Skill。更新 Marketplace：
 
-在存放私人履歷的工作目錄中開啟新的 Codex Session，透過 Skill 選擇器選取已安裝的 Skill，或直接輸入：
+~~~bash
+codex plugin marketplace upgrade resume-helper-marketplace
+~~~
 
-```text
-使用 Resume Helper 稽核 ./resume.pdf。
-實際執行內建的 PDF 診斷腳本，只回報具有實質影響的問題。
-```
-
-若需更新 Marketplace，執行 `codex plugin marketplace upgrade resume-helper-marketplace`，並重新整理已安裝的 Plugin。
-
-若要在本機開發，可先 Clone Repository，再從 Repository 根目錄執行 `codex plugin marketplace add .`。
-
-參考：[OpenAI Plugin 封裝文件](https://developers.openai.com/plugins/build/plugins)。
+參考 [Codex Plugin 文件](https://developers.openai.com/plugins/build/plugins)。
 
 ### Claude Code Marketplace
 
-在終端機執行：
-
-```bash
+~~~bash
 claude plugin marketplace add arthur422tp/resume_helper
 claude plugin install resume-helper@resume-helper-marketplace
 python -m pip install "PyMuPDF>=1.24,<2"
-```
+~~~
 
-在私人履歷工作目錄中啟動新的 Claude Code Session：
+在新 Session 使用 `/resume-helper:resume-audit` 或選取已安裝的 Skill。參考 [Claude Code Marketplace 文件](https://code.claude.com/docs/en/plugins/marketplaces)。
 
-```text
-/resume-helper:resume-audit 比對 ./resume.pdf 與 ./job-description.txt。
-列出有證據支持的需求，以及仍待確認的差距。
-```
+### 手動安裝（亦適用其他 Agent）
 
-使用 `claude plugin list` 查看已安裝的 Plugin，並透過 Claude Code 的 Plugin 管理功能進行更新。
-
-若要在本機開發，可先 Clone Repository，再從根目錄執行 `claude plugin marketplace add .`。
-
-參考：[Claude Code Marketplace 文件](https://code.claude.com/docs/en/plugin-marketplaces)。
-
-Marketplace 安裝不會自動安裝 Python 依賴。請將依賴安裝至 Agent 可以使用的 Python 環境，並僅授權必要的本機檔案存取與腳本執行權限。如果無法執行腳本，Skill 必須將相關檢查標記為 NOT RUN。
-
-## 手動安裝／快速開始
-
-環境需求：Git、Python 3.10 以上，以及已安裝的 Codex 或 Claude Code（若僅執行 Python 腳本則不需要 Agent）。
-
-Clone Repository 並安裝 PDF 解析依賴：
-
-```bash
+~~~bash
 git clone https://github.com/arthur422tp/resume_helper.git
 cd resume_helper
 python -m pip install -r requirements.txt
-```
+~~~
 
-可以使用虛擬環境，但應確認 Agent 使用的是已安裝 PyMuPDF 的 Python Interpreter。
+透過 Host 支援的 Skill 安裝機制匯入**完整** `skills/resume-audit/` 目錄。不要只複製 SKILL.md，腳本、模板與 References 都是必要檔案。
 
-Poppler（`pdftotext`）為選用依賴，可提供獨立的 PDF 文字抽取結果：
-
-```bash
-# macOS (Homebrew)
-brew install poppler
-
-# Debian / Ubuntu
-sudo apt-get install poppler-utils
-```
-
-### 方案 A：Codex
-
-從 Clone 下來的 Repository 根目錄，將完整 Skill 資料夾複製至使用者層級的 Skills 目錄：
-
-```bash
+~~~bash
+# Codex（使用者層級）
 mkdir -p "$HOME/.agents/skills"
 cp -R skills/resume-audit "$HOME/.agents/skills/"
-```
 
-若僅想在特定專案使用，則複製至**履歷工作目錄**中的 `.agents/skills/`。
-
-不要只複製 SKILL.md，因為 Python 腳本、參考文件及報告範本皆屬於 Skill 的一部分。
-
-在存放私人履歷的工作目錄啟動 Codex，使用 `$resume-audit` 明確呼叫 Skill，或透過 `/skills` 選取：
-
-```text
-$resume-audit 以 AI Engineer 為目標，完整稽核 ./resume.pdf。
-執行 PDF 診斷，區分解析警告與內容缺漏。
-不要修改原始履歷，告訴我目前的版本是否已經足夠。
-```
-
-也可以直接使用自然語言，例如「使用 resume-audit Skill 幫我檢查履歷」。Codex 可自動識別已安裝且符合需求的 Skill；若未識別，請重新啟動 Session 並確認安裝路徑。
-
-官方文件：[Codex / ChatGPT Skills](https://developers.openai.com/codex/skills)。
-
-### 方案 B：Claude Code
-
-從 Clone 下來的 Repository 根目錄執行：
-
-```bash
+# Claude Code（另一種安裝方式）
 mkdir -p "$HOME/.claude/skills"
 cp -R skills/resume-audit "$HOME/.claude/skills/"
-```
+~~~
 
-若僅想在特定專案使用，則複製至履歷工作目錄中的 `.claude/skills/`。
+若僅在特定專案使用，請放入私人工作區的對應 Skill 目錄。其他個人 Agent 依其 Skill 匯入機制操作，確保完整目錄在執行環境可用。更新時拉取最新版並替換已安裝 Skill，必要時重新啟動或刷新 Host。雲端 Agent 不一定能存取本機檔案與已安裝工具。
 
-在私人履歷工作目錄啟動 Claude Code，並呼叫 Skill：
+### 執行環境
 
-```text
-/resume-audit 比對 ./resume.pdf 與 ./job-description.txt。
-列出各項職缺需求、支持證據及仍待確認的差距。
-不得捏造技能或成果，僅提出具有實質價值的建議。
-```
-
-Claude Code 也可以根據自然語言需求自動選擇 Skill。請依照客戶端的權限提示，授權必要的檔案讀取及本機腳本執行。
-
-官方文件：[Claude Code Skills](https://code.claude.com/docs/en/skills)。
-
-### 安裝注意事項
-
-上述 Shell 指令適用於 macOS、Linux 與 WSL。Windows 使用者可透過檔案總管或 PowerShell，將完整 Skill 資料夾複製至對應的使用者或專案目錄。
-
-若無法找到已安裝的 Skill，請重新啟動 Agent。更新時可先 Pull Repository，再以新版 Skill 資料夾取代舊版；個人客製設定應另外保留。
-
-手動安裝的是獨立 Skill，而非 Marketplace Plugin。若使用雲端 Agent，Skill、輸入檔案、Python 依賴及腳本執行權限皆須存在於該執行環境。若腳本不可用，可要求人工／語意審查，並將未能執行的檢查明確標記為 NOT RUN。
-
-## 如何與 Agent 互動
-
-提供履歷檔案、目標職位或 JD（Job Description，職缺描述），以及希望得到的結果即可。使用者不必逐一指定內部工作流程。
-
-| 審查模式 | 指令範例 |
+| 任務 | 依賴 |
 | --- | --- |
-| `quick-review` | 快速檢查 resume.pdf，只指出實質問題。 |
-| `full-audit` | 以 AI Engineer 為目標完整稽核 resume.pdf，包含解析、證據與可讀性。 |
-| `ats-check` | 檢查 resume.pdf 的文字層、單字黏連及錯誤超連結。 |
-| `regression-check` | 比較 old.pdf 與 new.pdf，找出遺失的重要證據或新增但缺乏支持的敘述。 |
-| `jd-match` | 比對 resume.pdf 與 job-description.txt，區分必要與加分條件。 |
-| `market-review` | 依據這些附有日期的職缺分析履歷，區分關鍵字缺漏與能力差距。 |
-| `targeted-revision` | 針對這份 JD 提出符合事實的履歷版本，保留原始檔案不變。 |
-| `prepare-resume-for-job` | 針對此職缺決定 REUSE_EXISTING、TAILOR_RECOMMENDED 或 NEEDS_CANDIDATE_INPUT，並保留 master 履歷。 |
+| 腳本式 PDF 稽核 | Python 3.10+、PyMuPDF |
+| 獨立 PDF 文字抽取 | Poppler（pdftotext），稽核選用，最終 PDF 預檢建議安裝 |
+| 預設 LaTeX PDF 生成 | XeLaTeX、所需套件、Liberation Serif、Noto Sans CJK TC |
+| 自訂來源生成 | 原始編譯器、套件、字型及資源 |
 
-獨立 Skill 可透過 Codex 的 `$resume-audit` 或 Claude Code 的 `/resume-audit` 呼叫；Marketplace 安裝則可在 Codex 選取已安裝的 Skill，或在 Claude Code 使用 `/resume-helper:resume-audit`。
+安裝 Plugin 不會自動安裝依賴。需要生成 PDF 時，Agent 必須檢查實際執行環境，依既有權限安裝缺少的依賴，或先請求授權，再驗證編譯結果。單純稽核或沿用 PDF 不需 TeX。
 
-完整中文指令範例：
+例如 Debian/Ubuntu 上具授權的管理者可安裝典型預設工具鏈：
 
-```text
-請完整稽核 ./resume.pdf，以 AI／LLM Engineer 為目標。
-實際執行 PDF 文字層檢查，區分 ATS 解析異常與技術關鍵字缺漏。
-根據履歷證據評估技術描述；如果沒有實質問題，就維持現有版本。
-```
+~~~bash
+sudo apt-get update
+sudo apt-get install -y texlive-xetex texlive-latex-recommended texlive-lang-chinese fonts-liberation fonts-noto-cjk poppler-utils
+~~~
 
-### Agent 會提供什麼？
+僅安裝缺少的套件，實際套件依 OS 版本而異；macOS、Windows 請使用其支援的 TeX 發行版與字型設定方式。詳見 [TeX 環境設定](skills/resume-audit/references/tex-environment.md)。若安裝受限，仍應交付修改後的 .tex 並說明阻礙，不得改用 Markdown 或其他 Renderer 替代。
 
-以證據為基礎的報告，說明審查範圍、實際執行的工具、發現的問題、支持證據及依優先程度排列的建議。
+## 3. 不使用職缺監控，也可以單次呼叫
 
-各審查面向會依情況標記 PASS、WARN、FAIL 或 NOT RUN；純資訊性診斷（INFO）不一定會提高整體警告等級。
-
-範例（示意資料，並非真實求職者）：
-
-| 審查面向 | 發現 | 建議 |
+| 目的 | 提供 | 產出 |
 | --- | --- | --- |
-| 解析保真度 | PDF 可見的 AI Engineer 被抽取成 AIEngineer | 檢查並修正 PDF 文字層 |
-| 目標關鍵字 | 缺少 Kubernetes | 確認實際經驗，不要盲目添加 |
-| 超連結 | 預期的個人頁面網址與嵌入 URI 不一致 | 確認正確連結 |
-| JD 匹配 | 所提供的文件未包含支持該項需求的證據 | 標記 UNVERIFIED，而非斷言求職者不具備此能力 |
+| 稽核履歷 | PDF | 問題與優先修改建議 |
+| 單一職缺匹配 | PDF + JD | 需求與證據對應、沿用或微調建議 |
+| 生成客製化履歷 | PDF + JD | 修改後來源，編譯與驗證成功時另附 PDF |
+| 保留自訂版型 | PDF + JD + 原始來源專案 | 使用原始工具鏈的內容修改副本 |
+| 版本比較 | 舊 PDF + 新 PDF | 解析與內容回歸檢查 |
 
-參考：[稽核報告範本](skills/resume-audit/assets/audit-report-template.md)、[審查標準](skills/resume-audit/references/review-rubric.md)。
+**只稽核，不修改**
 
-## 不使用 Agent，直接執行確定性腳本
+~~~text
+使用 Resume Helper 稽核 resume.pdf，以 AI Engineer 為目標。
+執行 PDF 診斷，只提出具有實質影響的修改建議。
+不要修改或重新生成履歷。
+~~~
 
-在 Clone 下來的 Repository 根目錄執行：
+**針對單一職缺微調**
 
-```bash
-python skills/resume-audit/scripts/audit_pdf.py check resume.pdf \
-  --expected-term "AI Engineer" \
-  --target-term Kubernetes
-```
+~~~text
+使用 Resume Helper 比對 resume.pdf 與 job-description.md。
+若值得微調，準備一份獨立客製化履歷，
+使用預設 LaTeX 模板，編譯並驗證。
+回傳來源、成功生成的 PDF 及變更紀錄，不覆寫或投遞。
+~~~
 
-- `--expected-term`：已確認在 PDF 頁面上可見的詞組；找不到時產生待確認的解析警告。
-- `--target-term`：目標職位或 JD 的關鍵字；缺少時僅表示內容覆蓋狀態，不等於解析失敗。
-- `--term`：為維持向下相容性而保留的 `check --expected-term` 別名。
-- `--include-text`：在需要審查時將抽取的文字加入 JSON 輸出。
+**使用自己的 LaTeX**
 
-比對超連結與已知的預期目標：
+~~~text
+我的原始 LaTeX 專案在 ./resume-source/，入口為 resume.tex。
+請針對 job-description.md 微調履歷。
+保留字型、Macro、Geometry 與原始編譯器，
+只修改副本並驗證 PDF。
+~~~
 
-```bash
-python skills/resume-audit/scripts/audit_pdf.py check resume.pdf \
-  --expected-link 'LinkedIn=https://example.com/profile' \
-  --include-links
-```
+其他支援模式：`quick-review`、`full-audit`、`ats-check`、`regression-check`、`jd-match`、`market-review`、`targeted-revision`、`prepare-resume-for-job`。詳見 [SKILL.md](skills/resume-audit/SKILL.md)。Host 支援 Skill 探索時，可直接使用自然語言。
 
-此功能檢查連結的基本格式及字串是否一致，不會檢測網站可達性。範例 URL 為占位符，請換成已確認的個人頁面網址。預設不輸出實際連結標籤及目標。
+## 4. 履歷來源與版型
 
-比較兩份履歷：
+使用者不需要會 LaTeX。沒有自訂來源且已授權生成時，Skill 預設使用單一檔案 [default.tex](skills/resume-audit/assets/latex/default.tex)（A4、XeLaTeX、中英文混排字型）。Agent 複製模板、替換所有虛構內容，並檢查受保護的排版區域是否維持不變。
 
-```bash
-python skills/resume-audit/scripts/audit_pdf.py diff old.pdf new.pdf \
-  --term Python --term RAG
-```
+若提供自己的 LaTeX 專案，必須優先使用，保留 Preamble、Macro、字型、Geometry 及編譯器，並檢查 Source Diff。其他原始格式須由使用者明確選擇且原工具鏈可用。預設模板是新的版型，不是任意 PDF 的無損逆向重建；若希望保留原版型，請提供原始來源。
 
-正式履歷生成預設使用 `skills/resume-audit/assets/latex/default.tex`，使用者自備 LaTeX 優先；其他原始格式需由使用者明確選擇並使用原工具鏈。若缺少 XeLaTeX、套件或字型，先依 [TeX 環境設定](skills/resume-audit/references/tex-environment.md) 嘗試安裝已授權的依賴；若仍受限，交付修改後的 `.tex`，標記 PDF 產生 NOT RUN，禁止用 Markdown、HTML 或 PyMuPDF 重新排版代替。詳見[編輯規則](skills/resume-audit/references/authoring-and-pdf.md)。
+若無法編譯，Agent 交付修改後來源並標示 NOT RUN 或 FAIL；不得默默改用其他字型或 Renderer。Markdown 僅限明確要求的草稿預覽。
 
-### 手動編譯 LaTeX 履歷（選用）
+建議私人工作區（非強制目錄結構）：
 
-先複製預設模板，在可編輯區域填入已確認的履歷內容並移除所有虛構範例。於已安裝 TeX 工具鏈的隔離環境中，從 Repository 根目錄執行：
+~~~text
+private-resume-workspace/
+  candidate/
+    master-resume.pdf
+    source/resume.tex         # 選用；附完整專案資源
+    candidate-profile.md     # 選用
+    evidence-ledger.md       # 選用
+  jobs/
+    example-company-role/
+      job-description.md
+      resume.tex
+      resume.pdf
+      audit-report.md
+~~~
+
+選用空白範本：[Candidate Profile](templates/candidate-profile.template.md)、[Evidence Ledger](templates/evidence-ledger.template.md)。真實資料保留於私人工作區。
+
+## 5. 品質驗證與交付
+
+Agent 結合證據審查及本機確定性檢查：
+
+| 檢查 | 範圍 |
+| --- | --- |
+| PDF 文字與解析保真度 | PyMuPDF 不同抽取順序、選用 Poppler、Unicode 與 Token 順序警告 |
+| 關鍵字覆蓋 | 已確認可見詞組與 JD 目標詞分開；缺少 JD 關鍵字不代表解析失敗 |
+| 超連結與內容回歸 | 離線 URI 檢查及與基本履歷比較 |
+| Template Lock | 內建模板受保護區域的 bytes；自訂專案採 Source Diff 審查 |
+| PDF Quality Gate | 預期文字、獨立抽取、URI 保留、字型與嵌入、頁數尺寸、幾何檢查 |
+| 視覺與證據審查 | 由 Agent／人員檢查實際渲染頁面及內容是否有證據支持 |
+
+交付應包含決策、支持證據及未知項目、實際來源與編譯結果、驗證狀態、變更紀錄及可用檔案。PASS／WARN／FAIL／NOT RUN 僅代表實際檢查的範圍；解析或 Geometry PASS 不代表視覺品質或 ATS 保證。尚未實作完整自動化版面等價比較。投遞前仍需使用者明確同意。
+
+## 6. 直接執行腳本（選用）
+
+從 Repository 根目錄執行：
+
+~~~bash
+python skills/resume-audit/scripts/audit_pdf.py check resume.pdf --expected-term "AI Engineer" --target-term Kubernetes
+python skills/resume-audit/scripts/audit_pdf.py check resume.pdf --expected-link "Portfolio=https://example.com/profile"
+python skills/resume-audit/scripts/audit_pdf.py diff old.pdf new.pdf --term Python
+~~~
+
+`--expected-term` 是確認可見的詞組；`--target-term` 是 JD 目標關鍵字。僅在需要時開啟 `--include-text` 或 `--include-links`，避免不必要的個資輸出。連結檢查不會測試網站可達性。
+
+針對已填寫求職者資料的可信任預設模板副本，在隔離工作區執行：
 
 ~~~bash
 python skills/resume-audit/scripts/check_template_lock.py skills/resume-audit/assets/latex/default.tex ./jobs/example/resume.tex
 python skills/resume-audit/scripts/render_latex_resume.py ./jobs/example/resume.tex ./jobs/example/resume.pdf --engine xelatex --trusted-source
 python skills/resume-audit/scripts/validate_generated_pdf.py ./jobs/example/resume.pdf --baseline ./master.pdf --expected-text ./jobs/example/intended-text.txt
+python skills/resume-audit/scripts/visual_qa.py ./jobs/example/resume.pdf
 ~~~
 
-intended-text.txt 必須是獨立根據履歷內容整理的完整預期可見文字，不得直接取自生成的 PDF。詳見 [PDF 品質門檻](skills/resume-audit/references/pdf-quality-gate.md)。自訂來源不需套用內建 Template Lock，改用來源差異審查及原始編譯器。仍須實際視覺檢查與使用者確認。
+預期文字檔須根據求職者內容獨立整理完整的可見文字，不得從生成 PDF 反向抽取。自訂來源以 Source Diff 取代內建模板鎖。TeX 是可執行輸入，`--trusted-source` 不是 Sandbox。詳見 [PDF 品質門檻](skills/resume-audit/references/pdf-quality-gate.md) 與 [版型保留](skills/resume-audit/references/layout-preservation.md)。品質門檻 Exit Code：0 為 PASS、1 為 WARN/FAIL、2 為執行失敗；一般稽核有警告時仍可能回傳 0。
 
-舊版 Markdown 預覽工具（僅限明確要求的草稿，非正式履歷）：
+## 7. 隱私、限制及開發
 
-```bash
-python skills/resume-audit/scripts/render_markdown_resume.py ./jobs/example/resume.md ./jobs/example/resume.pdf
-python skills/resume-audit/scripts/visual_qa.py ./jobs/example/resume.pdf
-```
+- 內建 Python 診斷不會上傳履歷；Host 可能在雲端處理資料，請確認其資料設定及權限。
+- 不要將私人履歷、機密 JD、Evidence Ledger 或真實輸出提交至公開 Repository。
+- 不提供商業 ATS 分數、錄取保證、任意 PDF 逆向重建或自動投遞。
+- Skill 遵循程度取決於 Host；CI 通過不等於各客戶端安裝或端到端流程已驗證。
 
-腳本輸出 JSON。Exit Code 0 表示執行完成，即使其中含有 WARN；Exit Code 2 表示執行失敗。請閱讀 JSON 中的狀態以解讀結果。
-
-Diff 指令輸出抽取文字的逐行差異與指定詞組的變化，並不直接給出語意層級的回歸判定。僅文字抽取成功並不代表版面視覺檢查通過。
-
-## 系統運作方式
-
-```mermaid
-flowchart LR
-    A[履歷 PDF] --> B[本機 PDF 診斷]
-    A --> C[Agent 證據審查]
-    D[選用 JD 或舊版履歷] --> C
-    B --> E[結構化發現]
-    C --> E
-    E --> F[依優先程度排列的稽核報告]
-    F --> G{存在實質問題？}
-    G -->|是| H[針對性修改建議]
-    G -->|否| I[保留現有版本]
-```
-
-```text
-resume_helper/
-├── README.md
-├── README.zh-TW.md
-├── plugin.json
-├── .codex-plugin/plugin.json
-├── .agents/plugins/marketplace.json
-├── .claude-plugin/
-├── assets/
-├── docs/
-│   ├── PUBLISHING.md
-│   ├── PRODUCT_DIRECTION.md
-│   ├── PRODUCT_DIRECTION.zh-TW.md
-│   ├── AGENT_INTEGRATION.md
-│   ├── AGENT_INTEGRATION.zh-TW.md
-│   └── CANDIDATE_DATA_MODEL.md
-├── templates/
-│   ├── candidate-profile.template.md
-│   └── evidence-ledger.template.md
-├── examples/synthetic/
-├── skills/resume-audit/
-│   ├── SKILL.md
-│   ├── scripts/audit_pdf.py
-│   ├── references/
-│   └── assets/audit-report-template.md
-└── tests/test_audit_pdf.py
-```
-
-Skill 按需載入相關參考文件。Python 腳本負責確定性的文字抽取與診斷；Agent 解讀結果、評估證據並提出修改建議。這不是商業 ATS 模擬器。
-
-## 產品方向：PDF-first、Agent-native 工作流程
-
-Resume Helper 的設計方向是由使用者既有的個人 Agent 直接呼叫。PDF 是預設履歷輸入及最終交付格式；可編輯來源則是選用的編輯材料。個人 Agent 負責搜尋職缺與協調投遞，Resume Helper 負責證據導向的職缺匹配、判斷沿用或客製化，以及履歷驗證。
-
-目前開發版本已實作 LaTeX 編輯流程、編譯工具、Template Lock 與 PDF 品質預檢；實際視覺檢查仍由 Agent 或人員完成。已發布的 v0.3.0 封裝早於這些變更，請於合併後使用最新版 main。
-
-- [產品方向與 PDF-first 原則](docs/PRODUCT_DIRECTION.zh-TW.md)
-- [Agent 整合契約](docs/AGENT_INTEGRATION.zh-TW.md)
-- [求職者資料模型與私人工作區範本](docs/CANDIDATE_DATA_MODEL.md)
-
-## 隱私與限制
-
-- 內建 Python 腳本在其執行環境中運作，不會發送網路請求。但 Agent 輔助審查可能將履歷內容傳送至模型服務供應商，或在雲端環境執行。請確認服務商的資料設定，並將敏感檔案保留在私人工作目錄。
-- 不要將真實履歷、個人資料、機密 JD 或稽核報告提交至本 Repository；回報問題時請使用合成資料。
-- 文字及超連結的詳細輸出可能包含可識別個人的資訊，僅在需要時啟用。版本比較輸出包含履歷文字。
-- 腳本稽核格式為 PDF，正式生成預設使用 LaTeX。若 Agent 具備適當工具，可另外審查 DOCX 或純文字；純影像文件可能需要額外 OCR。
-- Token 重排及精確詞組檢查屬於啟發式方法。中日韓文字（CJK）、標點、同義詞、換行與排版都可能產生誤報，應先檢視實際渲染的頁面再判定缺陷。
-- 缺乏 JD 對應證據不代表缺乏能力。本工具不提供通用 ATS 分數、相容性保證或錄取機率。
-
-## 開發與測試
-
-```bash
+~~~bash
 python -m pip install -r requirements.txt
 python -m unittest discover -s tests -v
-```
+~~~
 
-測試使用合成 PDF，涵蓋文字抽取、詞組匹配、Token 重排、超連結檢查及版本差異。GitHub Actions 已配置 Python 3.10 與 3.12 測試環境。
+CI 使用 Python 3.10 與 3.12 及合成測試資料；實際 XeLaTeX Smoke Test 需要已安裝編譯器。貢獻與分發請參考 [Publishing](docs/PUBLISHING.md)、[產品方向](docs/PRODUCT_DIRECTION.zh-TW.md)、[隱私](PRIVACY.md) 及 [Releases](https://github.com/arthur422tp/resume_helper/releases)。
 
-目前 Plugin 與 Skill 版本為 **0.3.0**。歡迎透過可重現、匿名化或合成的案例貢獻程式碼與回報問題。求職者個人知識應與通用 Skill 分開管理。
-
-封裝及官方送審說明請參考 [Publishing](docs/PUBLISHING.md)，隱私資訊請參考 [Privacy](PRIVACY.md)。
-
-## 版本發布
-
-請至 [GitHub Releases](https://github.com/arthur422tp/resume_helper/releases) 取得各版本原始碼及已發布的 OpenAI 提交用 ZIP。ZIP 僅包含選定的 Plugin Manifest、資產、Skill、依賴聲明、文件及授權檔案。
-
-## 授權
-
-Resume Helper 採用 **AGPL-3.0-only** 授權。請參考 [LICENSE](LICENSE) 及 [第三方依賴授權聲明](THIRD_PARTY_NOTICES.md)。
-
-PyMuPDF 採 AGPL v3 或獨立商業授權，相關依賴須另外安裝，並未直接打包進 Plugin ZIP。再散布程式或提供修改後的網路服務前，請確認適用的授權義務。
+Resume Helper 採 **AGPL-3.0-only** 授權。PyMuPDF 授權及改編自 MIT 的 LaTeX 模板詳見 [LICENSE](LICENSE) 與 [第三方授權聲明](THIRD_PARTY_NOTICES.md)。依賴與字型須另外安裝。
