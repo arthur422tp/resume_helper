@@ -154,6 +154,7 @@ Provide the input files, target role or job description, and desired output. You
 | `jd-match` | Match resume.pdf to job-description.txt. Separate required and preferred qualifications. |
 | `market-review` | Compare my resume to these dated job postings. Distinguish missing keywords from learning gaps. |
 | `targeted-revision` | Suggest a truthful version tailored to this JD. Keep the original unchanged. |
+| `prepare-resume-for-job` | For this job, decide REUSE_EXISTING, TAILOR_RECOMMENDED, or NEEDS_CANDIDATE_INPUT. Preserve the master resume. |
 
 For standalone skills, prefix requests with `$resume-audit` in Codex or `/resume-audit` in Claude Code. For marketplace installations, select the installed skill in Codex or use `/resume-helper:resume-audit` in Claude Code.
 
@@ -212,7 +213,14 @@ python skills/resume-audit/scripts/audit_pdf.py diff old.pdf new.pdf \
   --term Python --term RAG
 ```
 
-The script returns JSON. Exit code 0 means execution completed, even if diagnostics contain WARN; exit code 2 means execution failed. Use the JSON status to interpret findings. The diff command outputs extracted line differences and literal term changes, not a semantic verdict.
+Render a Markdown authoring **copy** to a new PDF, then run geometry checks (Later-phase tooling; does not overwrite the source):
+
+```bash
+python skills/resume-audit/scripts/render_markdown_resume.py ./jobs/example/resume.md ./jobs/example/resume.pdf
+python skills/resume-audit/scripts/visual_qa.py ./jobs/example/resume.pdf
+```
+
+The scripts return JSON. Exit code 0 means execution completed, even if diagnostics contain WARN; exit code 2 means execution failed. Use the JSON status to interpret findings. The diff command outputs extracted line differences and literal term changes, not a semantic verdict. Text extraction alone is not proof of correct visual layout.
 
 ## How it works
 
@@ -248,6 +256,7 @@ resume_helper/
 ├── templates/
 │   ├── candidate-profile.template.md
 │   └── evidence-ledger.template.md
+├── examples/synthetic/
 ├── skills/resume-audit/
 │   ├── SKILL.md
 │   ├── scripts/audit_pdf.py
