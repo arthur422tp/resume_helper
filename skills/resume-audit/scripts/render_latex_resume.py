@@ -1,0 +1,80 @@
+"""Compile an approved, job-specific LaTeX project copy with its original engine.
+
+Not a sandbox. Only compile trusted source inside a host-isolated workspace.
+No network/install actions, shell escape, or output replacement are requested.
+"""
+import argparse
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ENGINES = ("xelatex", "lualatex", "pdflatex")
+
+
+def render_latex_resume(source, output_pdf, *, engine, trusted_source=False,
+                        timeout=90):
+    import pymupdf
+
+    if not trusted_source:
+        raise ValueError("trusted source approval required; TeX is executable")
+    if engine not in ENGINES:
+        raise ValueError("select the original supported LaTeX engine")
+    source, output_pdf = Path(source).resolve(), Path(output_pdf).absolute()
+    if not source.is_file() or source.suffix.lower() != ".tex":
+        raise ValueError("expected a .tex entrypoint in a job-specific project copy")
+    if output_pdf.suffix.lower() != ".pdf":
+        raise ValueError("output must be a PDF path")
+    if os.path.lexists(output_pdf):
+        raise FileExistsError("output exists; choose a new path")
+    executable = shutil.which(engine)
+    if not executable:
+        raise FileNotFoundError(f"{engine} unavailable; use the original host toolchain")
+    output_pdf.parent.mkdir(parents=True, exist_ok=True)
+    # Temporary build directory on the destination filesystem for atomic publication.
+    # CWD remains the copied project directory so relative assets resolve.
+    with tempfile.TemporaryDirectory(prefix=".latex-build-", dir=output_pdf.parent) as work:
+        cmd = [executable, "-no-shell-escape", "-interaction=nonstopmode",
+               "-halt-on-error", "-file-line-error", "-output-directory=" + work,
+               "./" + source.name]
+        for _ in range(2):
+            run = subprocess.run(cmd, cwd=source.parent, stdout=subprocess.DEVNULL,
+                                 stderr=subprocess.DEVNULL, timeout=timeout, check=False)
+            if run.returncode != 0:
+                raise RuntimeError(f"{engine} compilation failed (exit {run.returncode}); "
+                                   "inspect locally using the approved toolchain")
+        built = Path(work) / (source.stem + ".pdf")
+        with pymupdf.open(built) as doc:
+            if not doc.is_pdf or doc.needs_pass or not len(doc):
+                raise ValueError("compiler did not produce a readable PDF")
+            page_count = len(doc)
+        os.link(built, output_pdf)
+    return {"status": "PASS", "toolchain": engine, "page_count": page_count,
+            "output_pdf": str(output_pdf), "quality_gate": "NOT RUN",
+            "submission_ready": False}
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("source")
+    parser.add_argument("output_pdf")
+    parser.add_argument("--engine", choices=ENGINES, required=True)
+    parser.add_argument("--trusted-source", action="store_true",
+                        help="confirm reviewed source and host isolation; not a sandbox")
+    args = parser.parse_args(argv)
+    try:
+        report = render_latex_resume(args.source, args.output_pdf, engine=args.engine,
+                                    trusted_source=args.trusted_source)
+    except Exception as exc:
+        print(json.dumps({"status": "NOT RUN" if isinstance(exc, FileNotFoundError)
+                          else "FAIL", "error": str(exc), "submission_ready": False}))
+        return 2
+    print(json.dumps(report, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

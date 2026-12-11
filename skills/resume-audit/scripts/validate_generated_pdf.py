@@ -1,0 +1,160 @@
+"""Renderer-independent preflight for a generated resume.
+
+The expected text is the intended final visible content, not the JD or raw TeX.
+No resume text or link targets are emitted. No commercial ATS guarantee.
+"""
+import argparse
+from collections import Counter
+from difflib import SequenceMatcher
+import json
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import unicodedata
+
+import pymupdf
+import visual_qa
+
+
+def normalize(text):
+    return "".join(c for c in unicodedata.normalize("NFKC", text)
+                   if not c.isspace() and c != "\u00ad")
+
+
+def fidelity(expected, actual):
+    a, b = normalize(expected), normalize(actual)
+    if not a:
+        raise ValueError("expected text must not be empty")
+    if max(len(a), len(b)) > 30000:
+        raise ValueError("text exceeds resume preflight limit")
+    common = sum((Counter(a) & Counter(b)).values())
+    ordered = sum(block.size for block in SequenceMatcher(
+        None, a, b, autojunk=False).get_matching_blocks())
+    recall, precision = common / len(a), common / max(1, len(b))
+    order = ordered / len(a)
+    # Heuristic, not ATS accuracy. Missing exact required phrases are checked separately.
+    status = "FAIL" if min(recall, precision) < .98 else (
+        "WARN" if order < .98 else "PASS")
+    return {"status": status, "expected_chars": len(a), "actual_chars": len(b),
+            "character_recall": round(recall, 4),
+            "character_precision": round(precision, 4),
+            "ordered_match": round(order, 4)}
+
+
+def snapshot(path):
+    with pymupdf.open(path) as doc:
+        if not doc.is_pdf or doc.needs_pass or not len(doc):
+            raise ValueError("expected readable PDF")
+        text = "\n".join(p.get_text() for p in doc)
+        uris = Counter(l["uri"] for p in doc for l in p.get_links()
+                       if l.get("uri"))
+        sizes = [(round(p.rect.width, 1), round(p.rect.height, 1), p.rotation)
+                 for p in doc]
+        fonts, unembedded, seen = set(), set(), set()
+        for page in doc:
+            for xref, _, _, basefont, *_ in page.get_fonts():
+                name = re.sub(r"^[A-Z]{6}\+", "", basefont)
+                fonts.add(name)
+                if xref not in seen:
+                    seen.add(xref)
+                    try:
+                        embedded = bool(doc.extract_font(xref)[3])
+                    except (ValueError, RuntimeError):
+                        embedded = False
+                    if not embedded:
+                        unembedded.add(name)
+        return text, uris, sizes, fonts, unembedded
+
+
+def independent(path):
+    exe = shutil.which("pdftotext")
+    if not exe:
+        return None, "NOT RUN", "pdftotext unavailable"
+    try:
+        proc = subprocess.run([exe, "-enc", "UTF-8", "-layout",
+                               str(Path(path).resolve()), "-"],
+                              capture_output=True, timeout=30, check=False)
+        if proc.returncode != 0:
+            return None, "FAIL", "pdftotext returned nonzero"
+        return proc.stdout.decode("utf-8"), (
+            "WARN" if proc.stderr.strip() else "PASS"), (
+            "pdftotext emitted diagnostics" if proc.stderr.strip() else "")
+    except (OSError, UnicodeError, subprocess.TimeoutExpired):
+        return None, "FAIL", "independent extraction failed"
+
+
+def validate(pdf, baseline, expected_text, *, expected_terms=(), expected_links=()):
+    text, uris, sizes, fonts, unembedded = snapshot(pdf)
+    _, old_uris, old_sizes, old_fonts, _ = snapshot(baseline)
+    pop, parser_status, reason = independent(pdf)
+    primary = fidelity(expected_text, text)
+    secondary = fidelity(expected_text, pop) if pop is not None else {"status": parser_status}
+    if parser_status == "WARN" and secondary["status"] == "PASS":
+        secondary["status"] = "WARN"
+    if reason:
+        secondary["note"] = reason
+    # Required terms are visible candidate-approved phrases; never JD target terms.
+    # Preserve word boundaries in this separate exact phrase check.
+    def phrase(s):
+        return " ".join(unicodedata.normalize("NFKC", s).split())
+    missing_terms = sum(not all(phrase(term) in phrase(t) for t in
+                               ([text, pop] if pop is not None else [text]))
+                        for term in expected_terms)
+    missing_links = sum((old_uris - uris).values())
+    missing_links += sum(uri not in uris for uri in expected_links)
+    geo = visual_qa.inspect(pdf)
+    checks = {
+        "pymupdf_fidelity": primary,
+        "poppler_fidelity": secondary,
+        "expected_terms": {"status": "FAIL" if missing_terms else
+                           ("PASS" if expected_terms else "NOT RUN"),
+                           "missing_count": missing_terms},
+        "hyperlink_regression": {"status": "FAIL" if missing_links else "PASS",
+                                 "missing_count": missing_links,
+                                 "baseline_uri_count": sum(old_uris.values()),
+                                 "generated_uri_count": sum(uris.values())},
+        "page_layout": {"status": "PASS" if sizes == old_sizes else "WARN",
+                        "baseline_pages": len(old_sizes), "generated_pages": len(sizes)},
+        "font_consistency": {"status": "PASS" if fonts == old_fonts else "WARN",
+                             "baseline_font_count": len(old_fonts),
+                             "generated_font_count": len(fonts)},
+        "font_embedding": {"status": "WARN" if unembedded or not fonts else "PASS",
+                           "unembedded_or_unverified_count": len(unembedded)},
+        "pdf_geometry": {"status": geo["status"], "issue_count": len(geo["issues"])},
+    }
+    statuses = [v["status"] for k, v in checks.items() if k != "expected_terms"
+                or expected_terms]
+    status = ("FAIL" if "FAIL" in statuses else "WARN"
+              if any(s != "PASS" for s in statuses) else "PASS")
+    return {"status": status, "checks": checks, "visual_inspection": "NOT RUN",
+            "evidence_validation": "NOT RUN", "submission_ready": False,
+            "ready_for_visual_review": status == "PASS",
+            "note": "Heuristic preflight only; visual, semantic and user approval remain mandatory."}
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("pdf")
+    parser.add_argument("--baseline", required=True)
+    parser.add_argument("--expected-text", required=True,
+                        help="UTF-8 plain text of intended final visible content")
+    parser.add_argument("--expected-term", action="append", default=[])
+    parser.add_argument("--expected-link", action="append", default=[],
+                        help="required URI (offline)")
+    args = parser.parse_args(argv)
+    try:
+        result = validate(args.pdf, args.baseline,
+                          Path(args.expected_text).read_text(encoding="utf-8"),
+                          expected_terms=args.expected_term,
+                          expected_links=args.expected_link)
+    except Exception as exc:
+        print(json.dumps({"status": "NOT RUN", "error": type(exc).__name__,
+                          "submission_ready": False}))
+        return 2
+    print(json.dumps(result, indent=2))
+    return 0 if result["status"] == "PASS" else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

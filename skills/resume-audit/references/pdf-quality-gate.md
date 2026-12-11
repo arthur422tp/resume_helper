@@ -1,0 +1,17 @@
+# Generated PDF quality gate
+
+Use this after any rendering toolchain, not only LaTeX. It supplements the audit and cannot prove ATS acceptance.
+
+Run from the installed skill directory:
+
+~~~bash
+python scripts/validate_generated_pdf.py tailored.pdf --baseline master.pdf --expected-text intended-visible-text.txt --expected-term "AI Engineer"
+~~~
+
+The expected text must be the complete intended visible content in reading order, prepared independently of the generated PDF. Do not use raw LaTeX, the JD, or text extracted from the generated output as the reference. Include visible labels, bullets and page text. Required phrases must be verified visible content, never missing JD keywords.
+
+The gate checks normalized character recall/precision (98% heuristic), ordered matching, required phrases, independent Poppler extraction, baseline external URI retention, page dimensions/count/rotation, font names and extractable embedded font programs, and geometry. Whitespace and compatibility ligatures are normalized for character checks; exact phrases and the ordinary audit still matter. This is not a font-style, Unicode mapping, or visual equivalence proof. Reordered text and layout can create warnings; inspect manually. Missing Poppler is NOT RUN, not a pass. Parser failures, severe text loss and missing required links block handoff; resolve all material warnings or use the original PDF. Do not waive a parser failure merely because the PDF looks correct.
+
+After a passing preflight, render and inspect every page, verify font/spacing/layout and compare against the original, review semantic regressions and evidence, and get user approval. The script always reports submission_ready=false because it cannot perform these steps. A WARN or NOT RUN output is a draft, not a submission-ready artifact. The CLI exits 0 on PASS, 1 on WARN/FAIL, 2 on execution failure.
+
+Do not expose personal text or URLs in shared logs. Do not upload a candidate PDF to an external converter without authorization.
