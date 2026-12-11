@@ -101,7 +101,14 @@ def render_markdown_resume(source, output_pdf, *, margin=54, fontsize=10.5,
 
             for kind, level, content in _blocks(text):
                 if kind == "heading":
-                    size, before, after = (19, 6, 5) if level == 1 else ((14.5, 5, 4) if level == 2 else ((12, 4, 3) if level == 3 else (11, 3, 3))))
+                    if level == 1:
+                        size, before, after = 19, 6, 5
+                    elif level == 2:
+                        size, before, after = 14.5, 5, 4
+                    elif level == 3:
+                        size, before, after = 12, 4, 3
+                    else:
+                        size, before, after = 11, 3, 3
                 else:
                     size, before, after = fontsize, 0, (fontsize * .25 if kind in {"bullet", "numbered"} else fontsize * .4)
                 y += before

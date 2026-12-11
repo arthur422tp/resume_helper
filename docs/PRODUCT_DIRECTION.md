@@ -83,7 +83,7 @@ Validation should distinguish implemented deterministic checks from agent judgme
 | JD keyword coverage | Compare job vocabulary with resume content and evidence | Coverage observation; not a parser failure |
 | Evidence grounding | Trace each material claim to the evidence ledger or candidate confirmation | SUPPORTED / PARTIAL / UNVERIFIED / CONTRADICTED |
 | Content regression | Compare new resume against master and prior versions | Flag lost or weakened material evidence |
-| PDF geometry | Deterministic text-span bounds and substantial-overlap checks (`visual_qa.py`) | PASS / WARN / FAIL; geometry only |
+| PDF geometry (`pdf_geometry`) | Deterministic text-span bounds and substantial-overlap checks (`visual_qa.py`) | PASS / WARN / FAIL; geometry only |
 | Visual inspection | Render every page and inspect clipping, missing glyphs, spacing, hierarchy and visual layout | PASS only after actual page-image inspection; otherwise NOT RUN |
 | Hyperlinks | Inspect PDF annotations and expected destinations | Offline validation does not prove reachability |
 | Final suitability | Agent summarizes role relevance and remaining risks | Recommendation, not an ATS score |
