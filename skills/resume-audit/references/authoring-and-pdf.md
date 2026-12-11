@@ -21,7 +21,7 @@ controlled editing. Never overwrite the master resume or master authoring source
 
 | Source format | Toolchain in this skill | If unavailable |
 | --- | --- | --- |
-| Markdown (`.md`) | `python scripts/render_markdown_resume.py <copy.md> <out.pdf>` | — |
+| Markdown (`.md`) | `python scripts/render_markdown_resume.py <copy.md> <out.pdf>`; optional `--font-file <font.ttf>` and explicit `--force` | — |
 | LaTeX / DOCX / other | Host-provided verified toolchain only | Mark PDF production `NOT RUN` and explain |
 
 The Markdown renderer is intentionally simple. It is not a full typesetting
@@ -36,18 +36,17 @@ job-specific directory.
 After a PDF is selected or produced:
 
 1. Run existing text-layer checks: `python scripts/audit_pdf.py check <pdf> ...`
-2. Run deterministic geometry checks:
-   `python scripts/visual_qa.py <pdf>`
-3. Report `validation.visual_rendering` as PASS / WARN / FAIL from that script,
-   or `NOT RUN` if the script cannot execute.
-4. Never treat text extraction success alone as proof the PDF looks correct.
+2. Run deterministic geometry checks: `python scripts/visual_qa.py <pdf>`
+3. Report `validation.pdf_geometry` as PASS / WARN / FAIL from that script, or `NOT RUN` if it cannot execute.
+4. Report `validation.visual_inspection` as `NOT RUN` unless rendered page images were actually inspected by a person or a capable vision workflow.
+5. Never treat text extraction or geometry PASS alone as proof that the PDF looks correct.
 
-`visual_qa.py` currently flags empty pages, page overflow, and overlapping text
-spans. Missing-glyph and spacing heuristics beyond geometry remain agent or
-host judgment and must not be reported as deterministic PASS without inspection.
+The Markdown renderer supports basic headings, paragraphs, and ordered/unordered lists with automatic text-box wrapping and page flow. It uses PyMuPDF's built-in Traditional Chinese CJK font for non-ASCII text by default; supply `--font-file` when a different Unicode font is required. Existing output files are protected by default; `--force` is an explicit overwrite opt-in.
+
+`visual_qa.py` checks text-span page bounds and substantial text-span overlap. A page without extractable text is reported as `no_extractable_text`, which may include scanned/image-only pages and is not automatically an empty-page diagnosis. This script does not render or visually inspect page images. Missing glyphs, spacing, hierarchy, and visual layout remain unverified unless separately inspected.
 
 ## Handoff reminders
 
 Include the resume action, final PDF path when generated, change log (or empty),
-visual_rendering status, unresolved questions, and an explicit note that
+`pdf_geometry` and `visual_inspection` statuses, unresolved questions, and an explicit note that
 application submission requires human approval.

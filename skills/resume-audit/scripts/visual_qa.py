@@ -1,8 +1,7 @@
-"""Deterministic visual-geometry checks for resume PDFs.
+"""Deterministic PDF geometry checks; this is not a rendered-page inspection.
 
-Text extraction success alone is never treated as visual PASS
-(PRODUCT_DIRECTION §6). This script inspects page geometry only; it does
-not score ATS compatibility or hiring outcomes.
+The report's status describes only pdf_geometry. visual_inspection is always
+NOT RUN because this script does not render and visually inspect page images.
 """
 import argparse
 import json
@@ -36,14 +35,20 @@ def _overflows(page_rect, box, tolerance=0.5):
     )
 
 
-def _intersects(a, b, min_area=1.0):
+def _intersects(a, b, min_overlap_ratio=0.2):
+    """Ignore tiny bbox contacts; flag substantial overlap relative to smaller span."""
     ax0, ay0, ax1, ay1 = a[:4]
     bx0, by0, bx1, by1 = b[:4]
     ix0, iy0 = max(ax0, bx0), max(ay0, by0)
     ix1, iy1 = min(ax1, bx1), min(ay1, by1)
     if ix1 <= ix0 or iy1 <= iy0:
         return False
-    return (ix1 - ix0) * (iy1 - iy0) >= min_area
+
+    intersection = (ix1 - ix0) * (iy1 - iy0)
+    area_a = max(0.0, ax1 - ax0) * max(0.0, ay1 - ay0)
+    area_b = max(0.0, bx1 - bx0) * max(0.0, by1 - by0)
+    smaller_area = min(area_a, area_b)
+    return smaller_area > 0 and intersection / smaller_area >= min_overlap_ratio
 
 
 def inspect(path):
@@ -58,21 +63,27 @@ def inspect(path):
     with pymupdf.open(path) as doc:
         if not doc.is_pdf or doc.needs_pass or not len(doc):
             raise ValueError("not a readable, nonempty, unencrypted PDF")
+
         for page_no, page in enumerate(doc, 1):
             spans = _spans(page)
+            images = page.get_images(full=True)
             page_summaries.append({
                 "page": page_no,
                 "width": float(page.rect.width),
                 "height": float(page.rect.height),
                 "text_span_count": len(spans),
+                "image_count": len(images),
             })
+
             if not spans:
                 issues.append({
                     "page": page_no,
-                    "code": "empty_page",
+                    "code": "no_extractable_text",
                     "severity": "WARN",
+                    "has_images": bool(images),
                 })
                 continue
+
             for index, box in enumerate(spans, 1):
                 if _overflows(page.rect, box):
                     issues.append({
@@ -81,27 +92,30 @@ def inspect(path):
                         "code": "page_overflow",
                         "severity": "WARN",
                     })
+
             for i, left in enumerate(spans):
-                for j, right in enumerate(spans):
-                    if j <= i:
-                        continue
+                for j in range(i + 1, len(spans)):
+                    right = spans[j]
                     if _intersects(left, right):
                         issues.append({
                             "page": page_no,
                             "spans": [i + 1, j + 1],
-                            "code": "text_block_overlap",
+                            "code": "text_span_overlap",
                             "severity": "WARN",
                         })
 
     status = "WARN" if any(i["severity"] == "WARN" for i in issues) else "PASS"
     if any(i["severity"] == "FAIL" for i in issues):
         status = "FAIL"
+
     return {
-        "schema_version": "0.1.0-visual",
-        "dimension": "visual_rendering",
+        "schema_version": "0.2.0-geometry",
+        "dimension": "pdf_geometry",
         "status": status,
+        "visual_inspection": "NOT RUN",
         "scope": (
-            "deterministic geometry checks only; "
+            "deterministic text-span geometry checks only; "
+            "page images are not rendered or visually inspected; "
             "does not prove commercial ATS rendering"
         ),
         "page_count": len(page_summaries),
@@ -119,9 +133,15 @@ def main(argv=None):
         print(json.dumps(report, ensure_ascii=True, indent=2))
         return 0
     except Exception as exc:
-        print(json.dumps({"status": "NOT RUN", "dimension": "visual_rendering",
-                          "error": str(exc)}, ensure_ascii=True),
-              file=sys.stderr)
+        print(
+            json.dumps({
+                "status": "NOT RUN",
+                "dimension": "pdf_geometry",
+                "visual_inspection": "NOT RUN",
+                "error": str(exc),
+            }, ensure_ascii=True),
+            file=sys.stderr,
+        )
         return 2
 
 

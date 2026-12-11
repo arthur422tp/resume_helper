@@ -1,4 +1,4 @@
-"""Later-phase deterministic visual QA (PRODUCT_DIRECTION §6)."""
+"""Deterministic PDF geometry regression tests (not visual inspection)."""
 import importlib.util
 from pathlib import Path
 import tempfile
@@ -6,9 +6,10 @@ import unittest
 
 import pymupdf
 
-SCRIPT = Path(__file__).resolve().parents[1] / "skills/resume-audit/scripts/visual_qa.py"
+SCRIPT = Path(__file__).resolve().parents[1] / "skills" / "resume-audit" / "scripts" / "visual_qa.py"
 spec = importlib.util.spec_from_file_location("visual_qa", SCRIPT)
 visual = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(visual)
 
 
 class VisualQaTests(unittest.TestCase):
@@ -16,30 +17,19 @@ class VisualQaTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
-        # Load after fixtures helpers exist; import fails until script is created.
-        if SCRIPT.is_file():
-            spec.loader.exec_module(visual)
-            self.visual = visual
-        else:
-            self.visual = None
 
     def test_overflow_outside_page_is_warn(self):
-        if self.visual is None:
-            self.fail("skills/resume-audit/scripts/visual_qa.py is missing")
         path = self.root / "overflow.pdf"
         with pymupdf.open() as doc:
             page = doc.new_page(width=200, height=200)
-            # Place text so its bbox extends past the right edge.
             page.insert_text((-20, 100), "OVERFLOW_TEXT_BLOCK", fontsize=20)
             doc.save(path)
-        report = self.visual.inspect(path)
-        self.assertEqual(report["dimension"], "visual_rendering")
+        report = visual.inspect(path)
+        self.assertEqual(report["dimension"], "pdf_geometry")
         self.assertIn(report["status"], {"WARN", "FAIL"})
-        self.assertIn("page_overflow", {i["code"] for i in report["issues"]})
+        self.assertIn("page_overflow", {issue["code"] for issue in report["issues"]})
 
-    def test_overlapping_text_blocks_are_warn(self):
-        if self.visual is None:
-            self.fail("skills/resume-audit/scripts/visual_qa.py is missing")
+    def test_substantial_overlapping_text_is_warn(self):
         path = self.root / "overlap.pdf"
         with pymupdf.open() as doc:
             page = doc.new_page(width=400, height=400)
@@ -54,22 +44,33 @@ class VisualQaTests(unittest.TestCase):
                 fontsize=14,
             )
             doc.save(path)
-        report = self.visual.inspect(path)
+        report = visual.inspect(path)
         self.assertIn(report["status"], {"WARN", "FAIL"})
-        self.assertIn("text_block_overlap", {i["code"] for i in report["issues"]})
+        self.assertIn("text_span_overlap", {issue["code"] for issue in report["issues"]})
 
-    def test_clean_page_passes(self):
-        if self.visual is None:
-            self.fail("skills/resume-audit/scripts/visual_qa.py is missing")
+    def test_clean_page_passes_geometry_but_not_visual_inspection(self):
         path = self.root / "clean.pdf"
         with pymupdf.open() as doc:
             page = doc.new_page()
             page.insert_text((72, 72), "Clean resume line", fontsize=12)
             page.insert_text((72, 100), "Another spaced line", fontsize=12)
             doc.save(path)
-        report = self.visual.inspect(path)
+        report = visual.inspect(path)
         self.assertEqual(report["status"], "PASS")
         self.assertEqual(report["issues"], [])
+        self.assertEqual(report["dimension"], "pdf_geometry")
+        self.assertEqual(report["visual_inspection"], "NOT RUN")
+
+    def test_page_without_text_is_not_mislabeled_as_empty(self):
+        path = self.root / "image-only.pdf"
+        with pymupdf.open() as doc:
+            page = doc.new_page()
+            page.draw_rect(pymupdf.Rect(50, 50, 150, 150), color=(0, 0, 0))
+            doc.save(path)
+        report = visual.inspect(path)
+        issue = next(item for item in report["issues"] if item["code"] == "no_extractable_text")
+        self.assertFalse(issue["has_images"])
+        self.assertNotIn("empty_page", {item["code"] for item in report["issues"]})
 
 
 if __name__ == "__main__":

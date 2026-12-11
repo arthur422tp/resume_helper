@@ -1,17 +1,14 @@
-"""Later-phase Markdown authoring → PDF render (PRODUCT_DIRECTION §3/§8)."""
+"""Regression tests for the Markdown authoring → PDF renderer."""
 import importlib.util
 from pathlib import Path
 import tempfile
 import unittest
 
-SCRIPT = (
-    Path(__file__).resolve().parents[1]
-    / "skills/resume-audit/scripts/render_markdown_resume.py"
-)
-VISUAL = (
-    Path(__file__).resolve().parents[1]
-    / "skills/resume-audit/scripts/visual_qa.py"
-)
+import pymupdf
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / "skills" / "resume-audit" / "scripts" / "render_markdown_resume.py"
+VISUAL = ROOT / "skills" / "resume-audit" / "scripts" / "visual_qa.py"
 
 
 def load(path, name):
@@ -31,49 +28,78 @@ class RenderMarkdownTests(unittest.TestCase):
         self.render = load(SCRIPT, "render_markdown_resume")
         self.visual = load(VISUAL, "visual_qa")
 
-    def test_render_writes_new_pdf_without_touching_source(self):
-        if self.render is None:
-            self.fail("skills/resume-audit/scripts/render_markdown_resume.py is missing")
+    def test_render_writes_pdf_without_touching_source(self):
         source = self.root / "resume.md"
         source.write_text(
             "# Example Candidate\n\n"
             "## Experience\n\n"
+            "### AI Engineer — 仁寶\n\n"
             "- Built a Python API for document search.\n"
             "- Owned release regression checks.\n",
             encoding="utf-8",
         )
         before = source.read_bytes()
-        out = self.root / "out" / "resume.pdf"
-        result = self.render.render_markdown_resume(source, out)
-        self.assertTrue(out.is_file())
+        output = self.root / "out" / "resume.pdf"
+        result = self.render.render_markdown_resume(source, output)
+
+        self.assertTrue(output.is_file())
         self.assertEqual(result["status"], "PASS")
         self.assertEqual(source.read_bytes(), before)
-        self.assertTrue(result["output_pdf"].endswith("resume.pdf"))
+        self.assertEqual(result["page_count"], 1)
+        with pymupdf.open(output) as doc:
+            extracted = "\n".join(page.get_text() for page in doc)
+        self.assertIn("AI Engineer", extracted)
+        self.assertIn("仁寶", extracted)
+        self.assertNotIn("###", extracted)
 
-    def test_rendered_pdf_passes_visual_qa(self):
-        if self.render is None or self.visual is None:
-            self.fail("render or visual_qa script missing")
+    def test_long_bullets_wrap_across_pages_and_support_cjk(self):
         source = self.root / "resume.md"
+        bullets = "".join(
+            f"- Project {index}: Built a production Python API with FastAPI, "
+            "LangGraph and PostgreSQL; 負責服務維運與品質驗證。\n\n"
+            for index in range(35)
+        )
         source.write_text(
-            "# Example Candidate\n\nSoftware engineer.\n\n"
-            "## Skills\n\nPython, FastAPI, RAG prototypes.\n",
+            "# Candidate\n\n## Experience\n\n### AI Engineer — 仁寶\n\n" + bullets,
             encoding="utf-8",
         )
-        out = self.root / "resume.pdf"
-        self.render.render_markdown_resume(source, out)
-        report = self.visual.inspect(out)
+        output = self.root / "long.pdf"
+        result = self.render.render_markdown_resume(source, output)
+
+        with pymupdf.open(output) as doc:
+            extracted = "\n".join(page.get_text() for page in doc)
+            self.assertGreater(len(doc), 1)
+        self.assertGreater(result["page_count"], 1)
+        self.assertIn("仁寶", extracted)
+        self.assertIn("品質驗證", extracted)
+        self.assertIn("Project 34", extracted)
+
+        report = self.visual.inspect(output)
         self.assertEqual(report["status"], "PASS")
+        self.assertEqual(report["dimension"], "pdf_geometry")
+        self.assertEqual(report["visual_inspection"], "NOT RUN")
+
+    def test_existing_output_is_protected_unless_force_is_explicit(self):
+        source = self.root / "resume.md"
+        output = self.root / "resume.pdf"
+        source.write_text("# Original\n", encoding="utf-8")
+        self.render.render_markdown_resume(source, output)
+        with self.assertRaises(FileExistsError):
+            self.render.render_markdown_resume(source, output)
+
+        source.write_text("# Updated\n", encoding="utf-8")
+        self.render.render_markdown_resume(source, output, overwrite=True)
+        with pymupdf.open(output) as doc:
+            self.assertIn("Updated", doc[0].get_text())
 
     def test_prepare_authoring_copy_preserves_master(self):
-        if self.render is None:
-            self.fail("render script missing")
         master = self.root / "master" / "resume.md"
         master.parent.mkdir(parents=True)
         master.write_text("# Master\n", encoding="utf-8")
-        dest = self.root / "jobs" / "example" / "resume.md"
-        copied = self.render.prepare_authoring_copy(master, dest)
-        self.assertEqual(Path(copied), dest)
-        self.assertEqual(dest.read_text(encoding="utf-8"), "# Master\n")
+        destination = self.root / "jobs" / "example" / "resume.md"
+        copied = self.render.prepare_authoring_copy(master, destination)
+        self.assertEqual(Path(copied), destination)
+        self.assertEqual(destination.read_text(encoding="utf-8"), "# Master\n")
         self.assertEqual(master.read_text(encoding="utf-8"), "# Master\n")
         with self.assertRaises(ValueError):
             self.render.prepare_authoring_copy(master, master)
