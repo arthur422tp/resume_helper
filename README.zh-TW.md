@@ -258,19 +258,22 @@ resume_helper/
 ├── plugin.json
 ├── .codex-plugin/plugin.json
 ├── .agents/plugins/marketplace.json
-├── .claude-plugin/ (manifest and marketplace)
-├── assets/icon.svg
-├── PRIVACY.md
-├── docs/PUBLISHING.md
-├── requirements.txt
+├── .claude-plugin/
+├── assets/
+├── docs/
+│   ├── PUBLISHING.md
+│   ├── PRODUCT_DIRECTION.md
+│   ├── PRODUCT_DIRECTION.zh-TW.md
+│   ├── AGENT_INTEGRATION.md
+│   ├── AGENT_INTEGRATION.zh-TW.md
+│   └── CANDIDATE_DATA_MODEL.md
+├── templates/
+│   ├── candidate-profile.template.md
+│   └── evidence-ledger.template.md
 ├── skills/resume-audit/
 │   ├── SKILL.md
 │   ├── scripts/audit_pdf.py
 │   ├── references/
-│   │   ├── ats-compatibility.md
-│   │   ├── evidence-validation.md
-│   │   ├── jd-matching.md
-│   │   └── review-rubric.md
 │   └── assets/audit-report-template.md
 └── tests/test_audit_pdf.py
 ```
