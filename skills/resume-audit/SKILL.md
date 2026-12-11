@@ -7,7 +7,7 @@ description: >-
   Use when reviewing a new resume, checking ATS, comparing resume versions,
   matching a JD, deciding REUSE_EXISTING vs TAILOR_RECOMMENDED, or reviewing
   resume quality. Also applies to 履歷審查、ATS 檢查、履歷版本比較與職缺匹配.
-compatibility: Python 3.10+ and PyMuPDF for scripted PDF checks; optional Poppler pdftotext. Manual review supported when tools are unavailable.
+compatibility: Python 3.10+ and PyMuPDF for scripted PDF checks; optional Poppler pdftotext. Default PDF generation requires XeLaTeX and template fonts; source-only delivery supported when unavailable.
 metadata:
   version: "0.3.0"
 ---
@@ -22,6 +22,20 @@ metadata:
 - Keep user data private. Use only authorized files and tools; no external resume-scoring services or repository writes without explicit consent.
 - Do not assume missing evidence means missing ability. Do not equate an ATS-compatible file with a successful application.
 - Do not force edits or keyword stuffing. Retain a good version if no material improvement exists.
+
+## Mandatory authoring route
+
+For an authorized new resume, follow this path before generating any PDF. Renderer choice is not discretionary.
+
+1. REUSE_EXISTING or review-only: leave the original PDF unchanged; do not render.
+2. CUSTOM_LATEX: if the candidate supplies their own approved LaTeX project, copy it and edit only the content. Preserve its macros, fonts, geometry and original engine.
+3. CUSTOM_OTHER: only if the user explicitly selects their own non-LaTeX authoring source and its original verified toolchain. This is not a fallback.
+4. DEFAULT_LATEX: otherwise read and copy **assets/latex/default.tex**, relative to this installed SKILL.md, to a private job-specific path. Fill the editable region with verified candidate facts; replace all fictional examples. Run scripts/check_template_lock.py against the pristine template and inspect the content diff. Use XeLaTeX through scripts/render_latex_resume.py. This is the required default, not an optional suggestion. Disclose the layout choice; if the user specifically requires a different original layout or declines the default, request their source or explicit layout-change approval.
+5. Prepare the edited .tex even if the compiler is unavailable. Missing engine, fonts, packages, trusted execution environment, or template means BLOCKED / PDF production NOT RUN; failed compilation means FAILED / PDF production FAIL. Deliver the edited source/project or, if source preparation itself is blocked, an actionable patch. Keep the original PDF unchanged.
+
+**Never use render_markdown_resume.py, HTML-to-PDF, PyMuPDF text placement, or a substitute renderer to generate a final resume on either LaTeX route.** Markdown is for analysis or explicitly requested draft previews only. No automatic font substitution or template redesign. No dependency installation without authorization.
+
+Resolve paths relative to the installed skill directory containing this SKILL.md, not the working directory. Use absolute candidate file paths. Retain the actual edited source and execution result; report route, template/source path, edited source path, actual compiler command and status (NOT RUN if absent), template-lock/source-diff result, and PDF quality gate. Do not claim successful compilation without a real tool result. A PDF alone is insufficient evidence of the authoring route.
 
 ## Select mode
 
@@ -47,7 +61,7 @@ Combine modes where useful. Read only relevant references. Default to full-audit
 5. If prior version exists, examine line diff plus semantic change, especially lost technical detail, changes to scope and newly unsupported claims. Reordering alone is not a regression.
 6. If a JD is available, separate hard requirements, core responsibilities and preferences; match each to actual resume/candidate evidence. If market review is requested, use dated, relevant job samples and disclose coverage limitations.
 7. For prepare-resume-for-job, follow [resume action](references/resume-action.md): return one of REUSE_EXISTING, TAILOR_RECOMMENDED, or NEEDS_CANDIDATE_INPUT; preserve the master resume; require human approval before submission.
-8. When tailoring is approved, follow [authoring/PDF](references/authoring-and-pdf.md): copy the authoring source (never overwrite the master), edit the copy, render with an available toolchain (prefer the original source and toolchain; `render_latex_resume.py` for trusted LaTeX projects, host tools for DOCX, `render_markdown_resume.py` only as an approved Markdown fallback), then run `visual_qa.py` and `audit_pdf.py` on the result. Treat the script's status as `pdf_geometry`, not visual rendering; report `visual_inspection: NOT RUN` unless rendered pages were actually inspected. Mark unavailable checks NOT RUN. Follow [layout preservation](references/layout-preservation.md) and the [PDF quality gate](references/pdf-quality-gate.md). Prefer the candidate's own source; if none exists, offer the bundled `assets/latex/default.tex` only with explicit layout-change approval. Replace all sample content and establish a candidate-populated baseline. Check the bundled template using `scripts/check_template_lock.py` and inspect the editable content; custom projects use source diff review. Compile and compare the baseline before tailoring; run `validate_generated_pdf.py` after generation. Do not hand off a failed, materially warned or unverified PDF as submission-ready.
+8. When tailoring is approved, follow the **Mandatory authoring route** and [authoring/PDF](references/authoring-and-pdf.md), [layout preservation](references/layout-preservation.md) and [PDF quality gate](references/pdf-quality-gate.md). Copy the selected source, establish and compare a candidate-content baseline when compilation is possible, edit only the copy, check template lock/source diff, compile using the selected engine, and run `validate_generated_pdf.py`, `visual_qa.py` and `audit_pdf.py` on an actual generated PDF. If compilation is unavailable, still prepare the source and mark dependent checks NOT RUN. Report actual source and compiler result. Treat geometry as `pdf_geometry`, not visual rendering; `visual_inspection` is NOT RUN unless rendered pages were actually inspected. Do not hand off a failed, materially warned or unverified PDF as submission-ready.
 9. Produce the [audit report](assets/audit-report-template.md) adapted to scope, or a concise job-prep handoff when using prepare-resume-for-job. Give an overall PASS (no material problem found in checked scope), WARN (material uncertainty or improvements worth considering), FAIL (verified material defect), or NOT RUN (insufficient input/tools). Unchecked dimensions remain NOT RUN even when overall PASS. Text extraction or PDF geometry PASS alone is not visual PASS.
 10. Provide minimal concrete changes for material issues, with truthful replacement text where requested. Ask for confirmation before adding uncertain claims; never overwrite the original without permission. If no material issue exists, explicitly recommend retaining the current version (REUSE_EXISTING).
 

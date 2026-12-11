@@ -213,7 +213,9 @@ python skills/resume-audit/scripts/audit_pdf.py diff old.pdf new.pdf \
   --term Python --term RAG
 ```
 
-Render a Markdown authoring **copy** to a new PDF, then run geometry checks (Later-phase tooling; does not overwrite the source):
+For authorized new resume production, use the candidate's own LaTeX source or the bundled `skills/resume-audit/assets/latex/default.tex`. A user-selected original non-LaTeX source is allowed only with its verified toolchain. If XeLaTeX is unavailable, deliver the edited `.tex` and report PDF production NOT RUN; never substitute Markdown, HTML or PyMuPDF layout. See [authoring rules](skills/resume-audit/references/authoring-and-pdf.md).
+
+Legacy Markdown preview only (explicitly requested drafts, never a final resume):
 
 ```bash
 python skills/resume-audit/scripts/render_markdown_resume.py ./jobs/example/resume.md ./jobs/example/resume.pdf
