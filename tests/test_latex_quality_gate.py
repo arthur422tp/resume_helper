@@ -75,6 +75,15 @@ class QualityTests(unittest.TestCase):
             latex.render_latex_resume(source, output, engine="xelatex", trusted_source=True)
         self.assertEqual(output.read_bytes(), before)
 
+    def test_missing_engine_reports_unavailable(self):
+        source = self.root / "resume.tex"
+        source.write_text("synthetic", encoding="utf-8")
+        output = self.root / "output.pdf"
+        with patch.object(latex.shutil, "which", return_value=None):
+            with self.assertRaises(FileNotFoundError):
+                latex.render_latex_resume(source, output, engine="xelatex", trusted_source=True)
+        self.assertFalse(output.exists())
+
     @unittest.skipUnless(shutil.which("xelatex"), "optional XeLaTeX not installed")
     def test_real_xelatex(self):
         source = self.root / "resume.tex"
