@@ -71,6 +71,29 @@ class WorkflowContractTests(unittest.TestCase):
         self.assertIn("Example Candidate", resume_excerpt)
         self.assertNotIn("@gmail.com", resume_excerpt)
 
+    def test_later_phase_scripts_and_authoring_reference_exist(self):
+        skill_text = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("references/authoring-and-pdf.md", skill_text)
+        self.assertIn("visual_qa.py", skill_text)
+        self.assertIn("render_markdown_resume.py", skill_text)
+        for rel in (
+            "references/authoring-and-pdf.md",
+            "scripts/visual_qa.py",
+            "scripts/render_markdown_resume.py",
+            "assets/markdown-resume.template.md",
+        ):
+            self.assertTrue((SKILL / rel).is_file(), rel)
+        authoring = (SKILL / "references" / "authoring-and-pdf.md").read_text(
+            encoding="utf-8"
+        )
+        for token in (
+            "prepare_authoring_copy",
+            "NOT RUN",
+            "visual_rendering",
+            "REUSE_EXISTING",
+        ):
+            self.assertIn(token, authoring)
+
 
 if __name__ == "__main__":
     unittest.main()

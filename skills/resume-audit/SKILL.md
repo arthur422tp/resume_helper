@@ -34,7 +34,7 @@ metadata:
 | jd-match | JD and resume supplied | [JD](references/jd-matching.md), [evidence](references/evidence-validation.md) |
 | market-review | target market coverage | [JD](references/jd-matching.md), [rubric](references/review-rubric.md) |
 | targeted-revision | tailoring or rewriting | [JD](references/jd-matching.md), [evidence](references/evidence-validation.md), [rubric](references/review-rubric.md) |
-| prepare-resume-for-job | one job plus candidate context; decide REUSE_EXISTING, TAILOR_RECOMMENDED, or NEEDS_CANDIDATE_INPUT | [resume action](references/resume-action.md), [JD](references/jd-matching.md), [evidence](references/evidence-validation.md) |
+| prepare-resume-for-job | one job plus candidate context; decide REUSE_EXISTING, TAILOR_RECOMMENDED, or NEEDS_CANDIDATE_INPUT | [resume action](references/resume-action.md), [JD](references/jd-matching.md), [evidence](references/evidence-validation.md), [authoring/PDF](references/authoring-and-pdf.md) |
 
 Combine modes where useful. Read only relevant references. Default to full-audit for general review of a newly supplied resume, quick-review only if requested. If no JD or earlier version is available, mark that dimension NOT RUN; do not invent it. If no resume is available, request it.
 
@@ -47,8 +47,9 @@ Combine modes where useful. Read only relevant references. Default to full-audit
 5. If prior version exists, examine line diff plus semantic change, especially lost technical detail, changes to scope and newly unsupported claims. Reordering alone is not a regression.
 6. If a JD is available, separate hard requirements, core responsibilities and preferences; match each to actual resume/candidate evidence. If market review is requested, use dated, relevant job samples and disclose coverage limitations.
 7. For prepare-resume-for-job, follow [resume action](references/resume-action.md): return one of REUSE_EXISTING, TAILOR_RECOMMENDED, or NEEDS_CANDIDATE_INPUT; preserve the master resume; require human approval before submission.
-8. Produce the [audit report](assets/audit-report-template.md) adapted to scope, or a concise job-prep handoff when using prepare-resume-for-job. Give an overall PASS (no material problem found in checked scope), WARN (material uncertainty or improvements worth considering), FAIL (verified material defect), or NOT RUN (insufficient input/tools). Unchecked dimensions remain NOT RUN even when overall PASS.
-9. Provide minimal concrete changes for material issues, with truthful replacement text where requested. Ask for confirmation before adding uncertain claims; never overwrite the original without permission. If no material issue exists, explicitly recommend retaining the current version (REUSE_EXISTING).
+8. When tailoring is approved, follow [authoring/PDF](references/authoring-and-pdf.md): copy the authoring source (never overwrite the master), edit the copy, render with an available toolchain (`render_markdown_resume.py` for Markdown; host tools for LaTeX/DOCX), then run `visual_qa.py` and `audit_pdf.py` on the result. Mark unavailable checks NOT RUN.
+9. Produce the [audit report](assets/audit-report-template.md) adapted to scope, or a concise job-prep handoff when using prepare-resume-for-job. Give an overall PASS (no material problem found in checked scope), WARN (material uncertainty or improvements worth considering), FAIL (verified material defect), or NOT RUN (insufficient input/tools). Unchecked dimensions remain NOT RUN even when overall PASS. Text extraction alone is not visual PASS.
+10. Provide minimal concrete changes for material issues, with truthful replacement text where requested. Ask for confirmation before adding uncertain claims; never overwrite the original without permission. If no material issue exists, explicitly recommend retaining the current version (REUSE_EXISTING).
 
 ## Boundaries
 

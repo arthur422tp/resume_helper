@@ -233,9 +233,16 @@ python skills/resume-audit/scripts/audit_pdf.py diff old.pdf new.pdf \
   --term Python --term RAG
 ```
 
+將 Markdown 編輯**副本**渲染成新 PDF，並執行版面幾何檢查（Later 階段工具；不會覆寫來源檔）：
+
+```bash
+python skills/resume-audit/scripts/render_markdown_resume.py ./jobs/example/resume.md ./jobs/example/resume.pdf
+python skills/resume-audit/scripts/visual_qa.py ./jobs/example/resume.pdf
+```
+
 腳本輸出 JSON。Exit Code 0 表示執行完成，即使其中含有 WARN；Exit Code 2 表示執行失敗。請閱讀 JSON 中的狀態以解讀結果。
 
-Diff 指令輸出抽取文字的逐行差異與指定詞組的變化，並不直接給出語意層級的回歸判定。
+Diff 指令輸出抽取文字的逐行差異與指定詞組的變化，並不直接給出語意層級的回歸判定。僅文字抽取成功並不代表版面視覺檢查通過。
 
 ## 系統運作方式
 

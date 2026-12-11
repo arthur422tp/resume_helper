@@ -16,6 +16,7 @@
 | --- | --- | --- |
 | ATS compatibility / parser fidelity | | |
 | Hyperlink integrity (offline; reachability separately) | | |
+| Visual rendering (`visual_qa.py` or NOT RUN) | | |
 | Technical accuracy | | |
 | Evidence grounding | | |
 | Target keyword coverage (not parser fidelity) | | |

@@ -28,10 +28,10 @@ Also report a workflow status: COMPLETED, NEEDS_INPUT, BLOCKED, or FAILED. Use B
 2. Map each material requirement to resume or candidate evidence. Mark SUPPORTED, PARTIAL, UNVERIFIED, CONTRADICTED, or NOT APPLICABLE.
 3. Separate role mismatch, missing resume coverage of known skills, and missing evidence. UNVERIFIED is not proof the candidate lacks the skill.
 4. Choose one resume action using the table above. Prefer REUSE_EXISTING when changes would be cosmetic or unsupported.
-5. If TAILOR_RECOMMENDED and an editable source exists, propose changes against a copy only. Never overwrite the master resume.
+5. If TAILOR_RECOMMENDED and an editable source exists, follow [authoring-and-pdf.md](authoring-and-pdf.md): copy first (`prepare_authoring_copy`), edit the copy only, then render. Never overwrite the master resume.
 6. If only a PDF is available, do not silently reconstruct an editable source. Ask for approval before reconstruction, or recommend REUSE_EXISTING.
-7. Run available PDF diagnostics on the selected final artifact. Mark unavailable checks NOT RUN.
-8. Produce a handoff summary with the action, evidence map highlights, validation statuses, change log (or empty), unresolved questions, and an explicit note that application submission requires human approval.
+7. Run available PDF diagnostics (`audit_pdf.py`) and geometry checks (`visual_qa.py`) on the selected final artifact. Mark unavailable checks NOT RUN. Text extraction alone is not visual PASS.
+8. Produce a handoff summary with the action, evidence map highlights, validation statuses (including `visual_rendering`), change log (or empty), unresolved questions, and an explicit note that application submission requires human approval.
 
 ## Safety rules
 
