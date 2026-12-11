@@ -96,6 +96,17 @@ class WorkflowContractTests(unittest.TestCase):
         ):
             self.assertIn(token, authoring)
 
+    def test_mandatory_latex_route_contract(self):
+        skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+        for token in ("Mandatory authoring route", "DEFAULT_LATEX", "CUSTOM_LATEX",
+                      "assets/latex/default.tex", "Prepare the edited .tex even if",
+                      "Never use render_markdown_resume.py", "compiler command"):
+            self.assertIn(token, skill)
+        authoring = (SKILL / "references/authoring-and-pdf.md").read_text(encoding="utf-8")
+        self.assertIn("Deliver .tex; BLOCKED / NOT RUN", authoring)
+        self.assertIn("never a final resume", authoring)
+        self.assertTrue((SKILL / "assets/latex/default.tex").is_file())
+
     def test_product_direction_does_not_call_geometry_qa_visual_inspection(self):
         direction = (ROOT / "docs" / "PRODUCT_DIRECTION.md").read_text(encoding="utf-8")
         self.assertIn("pdf_geometry", direction)

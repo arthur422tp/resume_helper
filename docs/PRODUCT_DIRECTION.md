@@ -40,7 +40,7 @@ However, PDF is a presentation format, not a reliable authoring format. Resume H
 - A user may provide only a PDF. Resume Helper must still be able to audit it and match it to a job description.
 - If tailoring is not materially beneficial, reuse the original PDF unchanged.
 - If tailoring is beneficial and an editable source is available, modify a copy of that source and render a new PDF.
-- If only a PDF is available, do not silently reconstruct or redesign it. Explain that reliable editing needs an authoring source or an explicitly approved reconstruction step. The user may choose to keep the original PDF.
+- For authorized new resume generation, prefer candidate-provided LaTeX; otherwise use the bundled default template. Disclose layout choice; require original source or approval when preserving another design is requested. Missing compiler means deliver edited source, not a substitute PDF.
 - Support for a particular authoring format depends on available tools and templates. Do not imply that every format can be losslessly converted.
 
 ## 4. End-to-end responsibility boundary

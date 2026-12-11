@@ -233,7 +233,9 @@ python skills/resume-audit/scripts/audit_pdf.py diff old.pdf new.pdf \
   --term Python --term RAG
 ```
 
-將 Markdown 編輯**副本**渲染成新 PDF，並執行版面幾何檢查（Later 階段工具；不會覆寫來源檔）：
+正式履歷生成預設使用 `skills/resume-audit/assets/latex/default.tex`，使用者自備 LaTeX 優先；其他原始格式需由使用者明確選擇並使用原工具鏈。若缺少 XeLaTeX，仍交付修改後的 `.tex`，標記 PDF 產生 NOT RUN，禁止用 Markdown、HTML 或 PyMuPDF 重新排版代替。詳見[編輯規則](skills/resume-audit/references/authoring-and-pdf.md)。
+
+舊版 Markdown 預覽工具（僅限明確要求的草稿，非正式履歷）：
 
 ```bash
 python skills/resume-audit/scripts/render_markdown_resume.py ./jobs/example/resume.md ./jobs/example/resume.pdf
