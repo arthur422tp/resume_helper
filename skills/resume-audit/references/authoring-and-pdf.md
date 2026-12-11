@@ -11,9 +11,11 @@ Use for authorized tailoring or new resume production. The mandatory route in SK
 
 ## PDF production toolchains
 
+For LaTeX, first follow [TeX environment setup](tex-environment.md). Attempt authorized installation of missing engine, packages and fonts, verify with a smoke compile, and only then declare the route unavailable if setup remains blocked. Do not require TeX for audit-only or reuse workflows.
+
 | Route | Toolchain | If unavailable |
 | --- | --- | --- |
-| DEFAULT_LATEX | `python scripts/render_latex_resume.py <copy.tex> <out.pdf> --engine xelatex --trusted-source` | Deliver .tex; BLOCKED / NOT RUN |
+| DEFAULT_LATEX | `python scripts/render_latex_resume.py <copy.tex> <out.pdf> --engine xelatex --trusted-source` | Deliver .tex; BLOCKED / NOT RUN (after setup is blocked) |
 | CUSTOM_LATEX | Original engine with the same helper, or original verified build workflow | Deliver project or patch; BLOCKED / NOT RUN |
 | CUSTOM_OTHER | User-selected source and its original verified toolchain | Deliver source or patch; BLOCKED / NOT RUN |
 
@@ -29,4 +31,4 @@ On a genuinely compiled PDF, run `validate_generated_pdf.py`, `audit_pdf.py` and
 
 ## Handoff
 
-Include resume action, selected route, actual template/source path, edited source/project, compiler command and result (or NOT RUN), template-lock/source-diff result, PDF path only if genuinely generated, quality gate, geometry and visual statuses, changes and unresolved questions. Require human approval before submission.
+Include resume action, selected route, dependency checks and installation outcome, actual template/source path, edited source/project, compiler command and result (or NOT RUN), template-lock/source-diff result, PDF path only if genuinely generated, quality gate, geometry and visual statuses, changes and unresolved questions. Require human approval before submission.
