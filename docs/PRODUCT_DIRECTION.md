@@ -83,11 +83,12 @@ Validation should distinguish implemented deterministic checks from agent judgme
 | JD keyword coverage | Compare job vocabulary with resume content and evidence | Coverage observation; not a parser failure |
 | Evidence grounding | Trace each material claim to the evidence ledger or candidate confirmation | SUPPORTED / PARTIAL / UNVERIFIED / CONTRADICTED |
 | Content regression | Compare new resume against master and prior versions | Flag lost or weakened material evidence |
-| Visual rendering | Render every page and inspect clipping, overlap, missing glyphs, spacing and page overflow | PASS only when actually inspected; otherwise NOT RUN |
+| PDF geometry (`pdf_geometry`) | Deterministic text-span bounds and substantial-overlap checks (`visual_qa.py`) | PASS / WARN / FAIL; geometry only |
+| Visual inspection | Render every page and inspect clipping, missing glyphs, spacing, hierarchy and visual layout | PASS only after actual page-image inspection; otherwise NOT RUN |
 | Hyperlinks | Inspect PDF annotations and expected destinations | Offline validation does not prove reachability |
 | Final suitability | Agent summarizes role relevance and remaining risks | Recommendation, not an ATS score |
 
-A future visual-QA implementation may add deterministic geometry checks, but a successful text extraction alone must never be presented as proof that the PDF looks correct.
+The current geometry checker does not render or visually inspect page images. Text extraction or geometry PASS alone must never be presented as proof that the PDF looks correct.
 
 ## 7. Candidate data and privacy
 
@@ -102,8 +103,8 @@ See [Candidate data model](CANDIDATE_DATA_MODEL.md) and [Agent integration contr
 | Phase | Scope | Completion evidence |
 | --- | --- | --- |
 | Current: v0.3.0 | PDF diagnostics, evidence-based audit, JD matching, version diff and targeted revision guidance | Existing skill and tested PDF script |
-| Next | Stable agent workflow contract, candidate profile/evidence templates, explicit reuse-vs-tailor decision | Documentation, synthetic examples and cross-agent invocation tests |
-| Later | Controlled authoring-source editing, PDF rendering and visual QA | Format-specific tests, rendered fixtures and regression checks |
+| Next (implemented on main; not yet separately released) | Agent workflow contract, candidate profile/evidence templates, and explicit reuse-vs-tailor decision | Documentation, synthetic examples and unit/contract tests; native-host invocation checks remain deferred |
+| Later (partially implemented on main) | Controlled Markdown authoring, PDF rendering, and deterministic PDF geometry checks | Renderer and geometry regression tests; visual page inspection and LaTeX/DOCX toolchains remain incomplete |
 | Future | Optional application-package handoff and deeper integrations | User-approved workflow tests; MCP/API only if justified by a concrete limitation |
 
 Do not bump the product version or describe a phase as implemented until its behavior exists, is tested, and is reflected in the Skill instructions and release notes.

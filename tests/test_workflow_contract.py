@@ -1,11 +1,4 @@
-"""Checks for the Next-phase agent workflow contract on main.
-
-PRODUCT_DIRECTION.md marks the next delivery phase as: stable workflow
-contract, candidate templates, and an explicit reuse-vs-tailor decision,
-evidenced by documentation, synthetic examples, and invocation-oriented
-skill coverage. This module asserts that the skill package reflects that
-contract without introducing a hosted API or MCP server.
-"""
+"""Checks for the Next/Later workflow contract and package consistency."""
 from pathlib import Path
 import unittest
 
@@ -38,7 +31,7 @@ class WorkflowContractTests(unittest.TestCase):
             "human approval",
         ):
             self.assertIn(token, text)
-        self.assertNotIn("mcpServers", text.lower())
+        self.assertNotIn("mcpservers", text.lower())
 
     def test_candidate_templates_exist_and_remain_blank(self):
         profile = ROOT / "templates" / "candidate-profile.template.md"
@@ -53,18 +46,25 @@ class WorkflowContractTests(unittest.TestCase):
             self.assertNotIn(forbidden, profile_text)
             self.assertNotIn(forbidden, ledger_text)
 
-    def test_synthetic_examples_document_reuse_and_tailor_cases(self):
+    def test_synthetic_examples_cover_all_three_decisions(self):
         examples = ROOT / "examples" / "synthetic"
         reuse = examples / "reuse-existing"
         tailor = examples / "tailor-recommended"
-        self.assertTrue((reuse / "job-description.md").is_file())
-        self.assertTrue((reuse / "expected-decision.md").is_file())
-        self.assertTrue((tailor / "job-description.md").is_file())
-        self.assertTrue((tailor / "expected-decision.md").is_file())
-        reuse_decision = (reuse / "expected-decision.md").read_text(encoding="utf-8")
-        tailor_decision = (tailor / "expected-decision.md").read_text(encoding="utf-8")
-        self.assertIn("REUSE_EXISTING", reuse_decision)
-        self.assertIn("TAILOR_RECOMMENDED", tailor_decision)
+        needs_input = examples / "needs-candidate-input"
+        for case in (reuse, tailor, needs_input):
+            self.assertTrue((case / "job-description.md").is_file())
+            self.assertTrue((case / "expected-decision.md").is_file())
+
+        decisions = {
+            "REUSE_EXISTING": (reuse / "expected-decision.md").read_text(encoding="utf-8"),
+            "TAILOR_RECOMMENDED": (tailor / "expected-decision.md").read_text(encoding="utf-8"),
+            "NEEDS_CANDIDATE_INPUT": (
+                needs_input / "expected-decision.md"
+            ).read_text(encoding="utf-8"),
+        }
+        for action, decision in decisions.items():
+            self.assertIn(action, decision)
+
         resume_excerpt = (examples / "candidate-resume-excerpt.md").read_text(
             encoding="utf-8"
         )
@@ -89,10 +89,18 @@ class WorkflowContractTests(unittest.TestCase):
         for token in (
             "prepare_authoring_copy",
             "NOT RUN",
-            "visual_rendering",
+            "pdf_geometry",
+            "visual_inspection",
             "REUSE_EXISTING",
+            "--force",
         ):
             self.assertIn(token, authoring)
+
+    def test_product_direction_does_not_call_geometry_qa_visual_inspection(self):
+        direction = (ROOT / "docs" / "PRODUCT_DIRECTION.md").read_text(encoding="utf-8")
+        self.assertIn("pdf_geometry", direction)
+        self.assertIn("visual inspection", direction.lower())
+        self.assertIn("partially implemented", direction.lower())
 
 
 if __name__ == "__main__":
