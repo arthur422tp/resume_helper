@@ -74,7 +74,7 @@ def render_markdown_resume(source, output_pdf, *, margin=54, fontsize=10.5,
     if font_file:
         font_path = Path(font_file)
         if not font_path.is_file():
-            raise ValueError("font file does not exist: {font_path}")
+            raise ValueError(f"font file does not exist: {font_path}")
         fontname, fontfile, font_label = "resume-font", str(font_path), str(font_path)
     elif any(ord(c) > 127 for c in text):
         fontname, fontfile, font_label = "china-t", None, "china-t"
