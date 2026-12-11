@@ -22,7 +22,8 @@ controlled editing. Never overwrite the master resume or master authoring source
 | Source format | Toolchain in this skill | If unavailable |
 | --- | --- | --- |
 | Markdown (`.md`) | `python scripts/render_markdown_resume.py <copy.md> <out.pdf>`; optional `--font-file <font.ttf>` and explicit `--force` | — |
-| LaTeX / DOCX / other | Host-provided verified toolchain only | Mark PDF production `NOT RUN` and explain |
+| LaTeX | `python scripts/render_latex_resume.py <copy.tex> <out.pdf> --engine xelatex --trusted-source` (select original engine) | Mark PDF production `NOT RUN` and explain |
+| DOCX / other | Host-provided verified toolchain only | Mark PDF production `NOT RUN` and explain |
 
 The Markdown renderer is intentionally simple. It is not a full typesetting
 system. Prefer the candidate's existing LaTeX/DOCX toolchain when that is the
@@ -30,6 +31,10 @@ approved authoring source.
 
 Preserve the master PDF and the master authoring source. Write outputs under a
 job-specific directory.
+
+## Layout preservation and quality gate
+
+Follow [layout preservation](layout-preservation.md) and [PDF quality gate](pdf-quality-gate.md). Rebuild an unchanged source copy and compare with the master before tailoring. Use the original compiler and fonts; never silently fall back to a generic template. Markdown output is a draft until independent extraction and hyperlink regression pass. The current Markdown renderer can lose links and use nonembedded CJK fonts.
 
 ## Visual QA
 
