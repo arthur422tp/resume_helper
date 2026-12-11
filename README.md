@@ -255,6 +255,16 @@ resume_helper/
 
 The skill loads the relevant reference files as needed. The Python script owns deterministic extraction and diagnostics; the agent interprets results, evaluates evidence, and recommends changes. No commercial ATS simulation is implied.
 
+## Product direction: PDF-first, agent-native workflow
+
+Resume Helper is designed to be invoked by an existing personal agent. PDF is the default resume input and final delivery format; editable sources are optional authoring inputs. The agent owns job discovery and application coordination, while Resume Helper handles evidence-based matching, the reuse-vs-tailor decision, and resume validation.
+
+The expanded workflow is a design direction, not a claim that resume generation or visual PDF QA is already implemented in v0.3.0.
+
+- [Product direction and PDF-first principles](docs/PRODUCT_DIRECTION.md)
+- [Agent integration contract](docs/AGENT_INTEGRATION.md)
+- [Candidate data model and private-workspace templates](docs/CANDIDATE_DATA_MODEL.md)
+
 ## Privacy and limitations
 
 - The bundled Python script runs locally and does not make network requests. Agent-assisted review may send resume content to the model provider or execute in a cloud environment; follow your provider's data settings and use a local/private workspace for sensitive files.

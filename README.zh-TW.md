@@ -277,6 +277,16 @@ resume_helper/
 
 Skill 按需載入相關參考文件。Python 腳本負責確定性的文字抽取與診斷；Agent 解讀結果、評估證據並提出修改建議。這不是商業 ATS 模擬器。
 
+## 產品方向：PDF-first、Agent-native 工作流程
+
+Resume Helper 的設計方向是由使用者既有的個人 Agent 直接呼叫。PDF 是預設履歷輸入及最終交付格式；可編輯來源則是選用的編輯材料。個人 Agent 負責搜尋職缺與協調投遞，Resume Helper 負責證據導向的職缺匹配、判斷沿用或客製化，以及履歷驗證。
+
+這是未來擴充方向，不代表 v0.3.0 已經實作履歷生成或 PDF 視覺 QA。
+
+- [產品方向與 PDF-first 原則](docs/PRODUCT_DIRECTION.zh-TW.md)
+- [Agent 整合契約](docs/AGENT_INTEGRATION.zh-TW.md)
+- [求職者資料模型與私人工作區範本](docs/CANDIDATE_DATA_MODEL.md)
+
 ## 隱私與限制
 
 - 內建 Python 腳本在其執行環境中運作，不會發送網路請求。但 Agent 輔助審查可能將履歷內容傳送至模型服務供應商，或在雲端環境執行。請確認服務商的資料設定，並將敏感檔案保留在私人工作目錄。
