@@ -107,6 +107,17 @@ class WorkflowContractTests(unittest.TestCase):
         self.assertIn("never a final resume", authoring)
         self.assertTrue((SKILL / "assets/latex/default.tex").is_file())
 
+    def test_tex_setup_before_source_only_handoff(self):
+        skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+        frontmatter = skill.split("---", 2)[1]
+        self.assertIn("install missing TeX compiler", frontmatter)
+        self.assertIn("references/tex-environment.md", skill)
+        self.assertIn("Never stop merely because the first PATH check fails", skill)
+        setup = (SKILL / "references/tex-environment.md").read_text(encoding="utf-8")
+        for token in ("attempt authorized installation", "smoke", "BLOCKED",
+                      "Never fall back", "Audit-only"):
+            self.assertIn(token, setup)
+
     def test_product_direction_does_not_call_geometry_qa_visual_inspection(self):
         direction = (ROOT / "docs" / "PRODUCT_DIRECTION.md").read_text(encoding="utf-8")
         self.assertIn("pdf_geometry", direction)

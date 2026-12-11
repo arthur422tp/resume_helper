@@ -5,7 +5,7 @@ PDF-first is an input/output convention, not a requirement to edit PDF directly.
 - REUSE_EXISTING: retain the original PDF byte-for-byte.
 - Source available: copy the complete project and dependencies to a private job workspace. Keep fonts, preamble, macros, geometry, theme, link definitions, packages and original compiler. Modify content only unless the candidate approves a style change.
 - Source missing: for authorized generation use the bundled [default LaTeX template](../assets/latex/README.md) as the required default; disclose layout choice. If the user requires a different original layout or declines the default, request their source or layout-change approval. This is not arbitrary PDF reconstruction.
-- Toolchain missing: still prepare and deliver the revised .tex or project (or patch if blocked). Report BLOCKED / NOT RUN, or FAILED / FAIL for failed compilation. No substitute renderer or font.
+- Toolchain missing: follow [TeX environment setup](tex-environment.md) and attempt authorized installation first. If setup remains blocked, still prepare and deliver the revised .tex or project (or patch if blocked). Report BLOCKED / NOT RUN, or FAILED / FAIL for failed compilation. No substitute renderer or font.
 
 When compilation is available, before tailoring compile the unchanged source copy (P1) and compare against the approved PDF (P0), including [quality gate](pdf-quality-gate.md) and rendered-page inspection. If it differs materially, resolve environment differences or obtain explicit approval before proceeding. After editing, compare P2 against P0 and P1. Preserve page count and layout as a goal, not by deleting content or shrinking text without approval.
 
@@ -17,7 +17,7 @@ For the bundled template, execute scripts/check_template_lock.py with the pristi
 
 ## LaTeX adapter
 
-Use the original engine (e.g. XeLaTeX for xeCJK/fontspec projects) and a complete trusted project copy. The helper runs two compilation passes, disables shell escape and uses a temporary output directory. It does not install TeX, fonts or packages, and does not support arbitrary build workflows such as bibliography processing automatically. Use the original approved build workflow where necessary.
+Use the original engine (e.g. XeLaTeX for xeCJK/fontspec projects) and a complete trusted project copy. The helper runs two compilation passes, disables shell escape and uses a temporary output directory. The helper itself does not install TeX, fonts or packages; the host follows the setup reference before invoking it. It does not support arbitrary build workflows such as bibliography processing automatically. Use the original approved build workflow where necessary.
 
 ~~~bash
 python scripts/render_latex_resume.py /private/job-copy/resume.tex /private/job-copy/baseline.pdf --engine xelatex --trusted-source

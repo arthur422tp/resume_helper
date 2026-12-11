@@ -98,7 +98,7 @@ Do not assume that a URL is accessible to the Skill. The host agent should retri
    - TAILOR_RECOMMENDED: supported changes could materially improve relevance or clarity.
    - NEEDS_CANDIDATE_INPUT: a critical claim or preference needs confirmation before proceeding.
 6. **Prepare changes conditionally:** REUSE_EXISTING leaves the PDF unchanged. For authorized tailoring copy the candidate's LaTeX or the exact bundled default.tex, unless another original source is explicitly selected. Disclose layout choice and respect preservation constraints.
-7. **Produce the PDF:** Compile with the selected original engine (XeLaTeX for default). If unavailable, deliver the edited .tex or project and mark PDF production NOT RUN; no substitute renderer. Retain actual source, command and result.
+7. **Produce the PDF:** Compile with the selected original engine (XeLaTeX for default). If dependencies are missing, attempt authorized installation as described in the TeX environment setup reference. If setup remains blocked, deliver the edited .tex or project and mark PDF production NOT RUN; no substitute renderer. Retain actual source, command and result.
 8. **Validate:** Run available parser checks, inspect rendered pages, check links where requested, and compare the result semantically with the master.
 9. **Return a handoff package:** Include the selected action, final PDF path when generated, evidence mapping, audit status, change log, unresolved questions and approval requirement.
 

@@ -8,6 +8,46 @@ Resume Helper 是一套可重複使用的 [Agent Skill](https://agentskills.io/s
 
 不需要額外架設應用程式伺服器、資料庫、框架或準備獨立的 LLM API Key。Agent 負責語意理解與推論，內建 Python 腳本則提供可重現的診斷結果。
 
+## 快速開始：選擇你要做的事
+
+依下方任一方式安裝 Skill，將完整 Skill 目錄與履歷提供給 Agent，並使用私人工作目錄。不要把個人資料上傳至本公開 Repository。
+
+| 使用目的 | 需要提供 | 產出 |
+| --- | --- | --- |
+| 稽核履歷 | PDF | 問題與修改建議，不需 TeX |
+| 職缺匹配 | PDF + JD | 沿用或客製化建議 |
+| 生成客製化履歷 | PDF + JD | 修改後的 .tex，編譯與驗證成功時另附 PDF |
+| 保留自訂版型 | PDF + JD + 原始 LaTeX 專案及資源 | 使用原字型、版型及編譯器的修改副本 |
+
+**1. 只稽核，不修改**
+
+~~~text
+使用 Resume Helper 稽核 resume.pdf，以 AI Engineer 為目標。
+執行 PDF 診斷，只提出有實質影響的修改建議。
+不要修改或重新生成履歷。
+~~~
+
+**2. 使用預設模板生成客製化履歷**
+
+~~~text
+使用 Resume Helper 比對 resume.pdf 與 job-description.md。
+若值得客製化，使用內建 LaTeX 模板修改內容並保留樣式。
+檢查 TeX 編譯器、套件和字型，取得授權後安裝缺少的依賴，
+再編譯 PDF 並驗證。交付 .tex、PDF 和驗證報告。
+保留原始履歷，不要自動投遞。
+~~~
+
+**3. 使用自己的 LaTeX 版型**
+
+~~~text
+使用 Resume Helper 針對 job-description.md 客製化 resume.pdf。
+我的 LaTeX 專案在 ./resume-source/，入口為 resume.tex。
+保留原始字型、Macro、Geometry 及編譯器，
+僅修改職缺專用副本，編譯驗證後交付來源與 PDF。
+~~~
+
+只有 PDF 也能使用，正式生成預設採用 [default.tex](skills/resume-audit/assets/latex/default.tex)，不要求使用者會寫 LaTeX。如果希望保留另一套原始設計，請提供該版型來源。Agent 必須檢查 TeX 環境並先嘗試安裝已授權的缺漏依賴；若安裝受限，仍須交付修改後的 .tex，不得改用其他 Renderer 假裝完成。詳見 [TeX 環境設定](skills/resume-audit/references/tex-environment.md)。
+
 ## 核心功能
 
 | 功能 | 方法 |
@@ -20,6 +60,7 @@ Resume Helper 是一套可重複使用的 [Agent Skill](https://agentskills.io/s
 | 證據審查 | 區分充分支持的經歷、部分證據及未知資訊 |
 | JD 匹配 | 將個別職缺需求對應至求職者的經歷與證據 |
 | 針對性修訂 | 僅在有充分理由時提出符合事實的修改建議 |
+| 履歷生成 | 預設或自訂 LaTeX、Template Lock／來源差異、PDF 品質門檻與視覺審查 |
 
 **本工具不會：** 模擬商業 ATS 的實際排名演算法、預測錄取機率、捏造成就，或只是為了提高分數而改寫一份已經足夠好的履歷。
 
@@ -233,7 +274,19 @@ python skills/resume-audit/scripts/audit_pdf.py diff old.pdf new.pdf \
   --term Python --term RAG
 ```
 
-正式履歷生成預設使用 `skills/resume-audit/assets/latex/default.tex`，使用者自備 LaTeX 優先；其他原始格式需由使用者明確選擇並使用原工具鏈。若缺少 XeLaTeX，仍交付修改後的 `.tex`，標記 PDF 產生 NOT RUN，禁止用 Markdown、HTML 或 PyMuPDF 重新排版代替。詳見[編輯規則](skills/resume-audit/references/authoring-and-pdf.md)。
+正式履歷生成預設使用 `skills/resume-audit/assets/latex/default.tex`，使用者自備 LaTeX 優先；其他原始格式需由使用者明確選擇並使用原工具鏈。若缺少 XeLaTeX、套件或字型，先依 [TeX 環境設定](skills/resume-audit/references/tex-environment.md) 嘗試安裝已授權的依賴；若仍受限，交付修改後的 `.tex`，標記 PDF 產生 NOT RUN，禁止用 Markdown、HTML 或 PyMuPDF 重新排版代替。詳見[編輯規則](skills/resume-audit/references/authoring-and-pdf.md)。
+
+### 手動編譯 LaTeX 履歷（選用）
+
+先複製預設模板，在可編輯區域填入已確認的履歷內容並移除所有虛構範例。於已安裝 TeX 工具鏈的隔離環境中，從 Repository 根目錄執行：
+
+~~~bash
+python skills/resume-audit/scripts/check_template_lock.py skills/resume-audit/assets/latex/default.tex ./jobs/example/resume.tex
+python skills/resume-audit/scripts/render_latex_resume.py ./jobs/example/resume.tex ./jobs/example/resume.pdf --engine xelatex --trusted-source
+python skills/resume-audit/scripts/validate_generated_pdf.py ./jobs/example/resume.pdf --baseline ./master.pdf --expected-text ./jobs/example/intended-text.txt
+~~~
+
+intended-text.txt 必須是獨立根據履歷內容整理的完整預期可見文字，不得直接取自生成的 PDF。詳見 [PDF 品質門檻](skills/resume-audit/references/pdf-quality-gate.md)。自訂來源不需套用內建 Template Lock，改用來源差異審查及原始編譯器。仍須實際視覺檢查與使用者確認。
 
 舊版 Markdown 預覽工具（僅限明確要求的草稿，非正式履歷）：
 
@@ -295,7 +348,7 @@ Skill 按需載入相關參考文件。Python 腳本負責確定性的文字抽�
 
 Resume Helper 的設計方向是由使用者既有的個人 Agent 直接呼叫。PDF 是預設履歷輸入及最終交付格式；可編輯來源則是選用的編輯材料。個人 Agent 負責搜尋職缺與協調投遞，Resume Helper 負責證據導向的職缺匹配、判斷沿用或客製化，以及履歷驗證。
 
-這是未來擴充方向，不代表 v0.3.0 已經實作履歷生成或 PDF 視覺 QA。
+目前開發版本已實作 LaTeX 編輯流程、編譯工具、Template Lock 與 PDF 品質預檢；實際視覺檢查仍由 Agent 或人員完成。已發布的 v0.3.0 封裝早於這些變更，請於合併後使用最新版 main。
 
 - [產品方向與 PDF-first 原則](docs/PRODUCT_DIRECTION.zh-TW.md)
 - [Agent 整合契約](docs/AGENT_INTEGRATION.zh-TW.md)
@@ -306,7 +359,7 @@ Resume Helper 的設計方向是由使用者既有的個人 Agent 直接呼叫�
 - 內建 Python 腳本在其執行環境中運作，不會發送網路請求。但 Agent 輔助審查可能將履歷內容傳送至模型服務供應商，或在雲端環境執行。請確認服務商的資料設定，並將敏感檔案保留在私人工作目錄。
 - 不要將真實履歷、個人資料、機密 JD 或稽核報告提交至本 Repository；回報問題時請使用合成資料。
 - 文字及超連結的詳細輸出可能包含可識別個人的資訊，僅在需要時啟用。版本比較輸出包含履歷文字。
-- 目前腳本僅支援 PDF。若 Agent 具備適當工具，可另外審查 DOCX 或純文字；純影像文件可能需要額外 OCR。
+- 腳本稽核格式為 PDF，正式生成預設使用 LaTeX。若 Agent 具備適當工具，可另外審查 DOCX 或純文字；純影像文件可能需要額外 OCR。
 - Token 重排及精確詞組檢查屬於啟發式方法。中日韓文字（CJK）、標點、同義詞、換行與排版都可能產生誤報，應先檢視實際渲染的頁面再判定缺陷。
 - 缺乏 JD 對應證據不代表缺乏能力。本工具不提供通用 ATS 分數、相容性保證或錄取機率。
 

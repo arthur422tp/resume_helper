@@ -8,6 +8,46 @@ Resume Helper is a reusable [Agent Skill](https://agentskills.io/specification) 
 
 No application server, database, framework, or separate LLM API key is required. The agent supplies the reasoning; the bundled Python script supplies reproducible diagnostics.
 
+## Quick start: choose your task
+
+Install the Skill using one of the methods below. Give your agent the complete installed Skill directory and your resume in a private workspace; do not upload personal files to this public repository.
+
+| Your goal | Files to provide | Result |
+| --- | --- | --- |
+| Audit a resume | PDF | Findings and actionable fixes; no TeX needed |
+| Match a job | PDF + job description | Evidence-based reuse or tailor recommendation |
+| Generate a tailored resume | PDF + job description | Edited .tex and compiled PDF when the toolchain and validation succeed |
+| Keep your own layout | PDF + job description + your .tex project and assets | Edited copy using your original style and engine |
+
+**1. Audit only**
+
+~~~text
+Use Resume Helper to audit resume.pdf for AI Engineer roles.
+Run the PDF diagnostics and recommend only material changes.
+Do not edit or regenerate the resume.
+~~~
+
+**2. Generate a tailored resume using the default template**
+
+~~~text
+Use Resume Helper to compare resume.pdf with job-description.md.
+If tailoring is worthwhile, use the bundled default LaTeX template,
+prepare the edited .tex, install missing compiler/packages/fonts if authorized,
+compile and validate the PDF. Keep the original unchanged.
+Show the source, PDF and validation report. Do not submit an application.
+~~~
+
+**3. Use your own LaTeX template**
+
+~~~text
+Use Resume Helper to tailor resume.pdf to job-description.md.
+My original LaTeX project is in ./resume-source/ (entrypoint: resume.tex).
+Preserve its fonts, macros, geometry and original compiler.
+Edit a job-specific copy, compile and validate it, and return the source and PDF.
+~~~
+
+For PDF-only generation the default is [default.tex](skills/resume-audit/assets/latex/default.tex). You do not need to know LaTeX or supply a template. If you want to preserve a different existing design, provide its source. The agent must check TeX dependencies and attempt authorized installation before declaring compilation blocked. If installation is not possible, it must still return the edited .tex, not a PDF produced by another renderer. See [TeX setup](skills/resume-audit/references/tex-environment.md).
+
 ## What it does
 
 | Capability | Approach |
@@ -20,6 +60,7 @@ No application server, database, framework, or separate LLM API key is required.
 | Evidence review | Distinguish supported experience, partial evidence, and unknowns |
 | JD matching | Map individual job requirements to candidate evidence |
 | Targeted revisions | Suggest accurate changes only when justified |
+| Resume generation | Default or custom LaTeX source, template lock/source diff, PDF quality gate and visual review |
 
 **What it does not do:** reproduce a commercial ATS's ranking, predict acceptance rates, fabricate achievements, or rewrite a good resume just to increase a score.
 
@@ -213,7 +254,19 @@ python skills/resume-audit/scripts/audit_pdf.py diff old.pdf new.pdf \
   --term Python --term RAG
 ```
 
-For authorized new resume production, use the candidate's own LaTeX source or the bundled `skills/resume-audit/assets/latex/default.tex`. A user-selected original non-LaTeX source is allowed only with its verified toolchain. If XeLaTeX is unavailable, deliver the edited `.tex` and report PDF production NOT RUN; never substitute Markdown, HTML or PyMuPDF layout. See [authoring rules](skills/resume-audit/references/authoring-and-pdf.md).
+For authorized new resume production, use the candidate's own LaTeX source or the bundled `skills/resume-audit/assets/latex/default.tex`. A user-selected original non-LaTeX source is allowed only with its verified toolchain. If XeLaTeX or required fonts/packages are missing, follow [TeX setup](skills/resume-audit/references/tex-environment.md) and attempt authorized installation. If setup remains blocked, deliver the edited `.tex` and report PDF production NOT RUN; never substitute Markdown, HTML or PyMuPDF layout. See [authoring rules](skills/resume-audit/references/authoring-and-pdf.md).
+
+### Compile a LaTeX resume directly (optional)
+
+For a trusted default-template copy, first fill the editable region with verified candidate content and replace all examples. Run from the repository root, in an isolated environment with an installed TeX toolchain:
+
+~~~bash
+python skills/resume-audit/scripts/check_template_lock.py skills/resume-audit/assets/latex/default.tex ./jobs/example/resume.tex
+python skills/resume-audit/scripts/render_latex_resume.py ./jobs/example/resume.tex ./jobs/example/resume.pdf --engine xelatex --trusted-source
+python skills/resume-audit/scripts/validate_generated_pdf.py ./jobs/example/resume.pdf --baseline ./master.pdf --expected-text ./jobs/example/intended-text.txt
+~~~
+
+The intended-text file contains the complete expected visible text, independently prepared from candidate content, not extracted from the generated PDF. See the [quality gate](skills/resume-audit/references/pdf-quality-gate.md). For custom source, skip the bundled template lock, review its source diff and use the original engine. Visual inspection and user approval are still required.
 
 Legacy Markdown preview only (explicitly requested drafts, never a final resume):
 
@@ -273,7 +326,7 @@ The skill loads the relevant reference files as needed. The Python script owns d
 
 Resume Helper is designed to be invoked by an existing personal agent. PDF is the default resume input and final delivery format; editable sources are optional authoring inputs. The agent owns job discovery and application coordination, while Resume Helper handles evidence-based matching, the reuse-vs-tailor decision, and resume validation.
 
-The expanded workflow is a design direction, not a claim that resume generation or visual PDF QA is already implemented in v0.3.0.
+The current development branch implements LaTeX source preparation rules, a compiler helper, template lock and PDF preflight. Visual inspection still requires an agent or human. The published v0.3.0 archive predates these changes; use the latest main after merge for the workflow above.
 
 - [Product direction and PDF-first principles](docs/PRODUCT_DIRECTION.md)
 - [Agent integration contract](docs/AGENT_INTEGRATION.md)
@@ -284,7 +337,7 @@ The expanded workflow is a design direction, not a claim that resume generation 
 - The bundled Python script runs locally and does not make network requests. Agent-assisted review may send resume content to the model provider or execute in a cloud environment; follow your provider's data settings and use a local/private workspace for sensitive files.
 - Do not commit real resumes, personal profiles, confidential job descriptions, or audit outputs to this repository. Use synthetic documents when filing bugs.
 - Text and link output can include personally identifiable information; enable detailed output only when necessary. Version diff output includes resume text.
-- PDF is the only scripted format today. DOCX/text can be reviewed manually if the agent has suitable tools. Image-only documents may need separate OCR.
+- PDF is the scripted audit format; LaTeX is the default generation format. DOCX/text can be reviewed manually if the agent has suitable tools. Image-only documents may need separate OCR.
 - Token reorder and exact phrase checks are heuristics; CJK, punctuation, aliases, line breaks, and layout can create false positives. Inspect rendered pages before declaring a defect.
 - Missing JD evidence is not proof of missing ability. No universal ATS score, guaranteed compatibility, or hiring probability is provided.
 
