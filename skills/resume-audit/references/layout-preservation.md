@@ -17,7 +17,7 @@ For the bundled template, execute scripts/check_template_lock.py with the pristi
 
 ## LaTeX adapter
 
-Use the original engine (e.g. XeLaTeX for xeCJK/fontspec projects) and a complete trusted project copy. The helper runs two compilation passes, disables shell escape and uses a temporary output directory. The helper itself does not install TeX, fonts or packages; the host follows the setup reference before invoking it. It and does not support arbitrary build workflows such as bibliography processing automatically. Use the original approved build workflow where necessary.
+Use the original engine (e.g. XeLaTeX for xeCJK/fontspec projects) and a complete trusted project copy. The helper runs two compilation passes, disables shell escape and uses a temporary output directory. The helper itself does not install TeX, fonts or packages; the host follows the setup reference before invoking it. It does not support arbitrary build workflows such as bibliography processing automatically. Use the original approved build workflow where necessary.
 
 ~~~bash
 python scripts/render_latex_resume.py /private/job-copy/resume.tex /private/job-copy/baseline.pdf --engine xelatex --trusted-source
