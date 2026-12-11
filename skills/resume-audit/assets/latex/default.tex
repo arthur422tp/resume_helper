@@ -1,0 +1,118 @@
+% Resume layout adapted from Jake Gutierrez's MIT-licensed Jake's Resume:
+% https://www.overleaf.com/latex/templates/jakes-resume/syzfjbzwjncs
+% Based on sb2nov/resume (MIT). Customized for A4, XeLaTeX, and Chinese.
+% Adapted layout, not a verbatim copy. See LICENSE-MIT.txt in this directory.
+% All candidate content below is fictional. Replace it; never submit examples.
+% Compile with XeLaTeX; required fonts: Liberation Serif, Noto Sans CJK TC.
+% STYLE: preserve all bytes outside the editable markers.
+
+\documentclass[a4paper,11pt]{article}
+\usepackage{fontspec}
+\usepackage{xeCJK}
+\setCJKmainfont{Noto Sans CJK TC}
+\XeTeXlinebreaklocale "zh"
+\XeTeXlinebreakskip=0pt plus 1pt
+\usepackage{geometry}
+\usepackage{tabularx}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+\hypersetup{hidelinks}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\setlength{\tabcolsep}{0pt}
+\emergencystretch=1.2em
+
+\setmainfont{Liberation Serif}
+\geometry{left=1.46cm,right=1.46cm,top=1.19cm,bottom=1.19cm}
+\newcommand{\resumeHeader}{%
+  \begin{center}
+    {\fontsize{22}{26}\selectfont\bfseries \candidateName}\hspace{.50em}{\fontsize{11}{15}\selectfont \candidateLocalName}\par
+    \vspace{.8mm}
+    {\fontsize{10.2}{12}\selectfont \candidateHeadline}\par
+    \vspace{1.3mm}
+    {\fontsize{9.7}{11.7}\selectfont \candidateContact}
+  \end{center}
+  \vspace{-.8mm}
+}
+\newcommand{\resumeSection}[1]{%
+  \par\addvspace{3.0mm}
+  {\fontsize{11.7}{14}\selectfont\bfseries #1}\par
+  \vspace{.65mm}{\hrule height .38pt}\vspace{2.0mm}
+}
+\newcommand{\resumeJob}[3]{%
+  \par\addvspace{2.25mm}
+  \begin{tabularx}{\textwidth}{@{}X r@{}}
+    {\fontsize{11}{13.0}\selectfont\bfseries #1} & {\fontsize{9.65}{11.5}\selectfont #3}\\[-.30mm]
+    {\fontsize{10.0}{12}\selectfont\itshape #2} &
+  \end{tabularx}\par\vspace{.70mm}
+}
+\newcommand{\resumeBullet}[1]{%
+  \par\begingroup\fontsize{10.55}{13.15}\selectfont\raggedright
+  \leftskip=1.15em\relax\noindent\llap{\textbullet\hspace{.60em}}#1\par\endgroup
+  \vspace{1.40mm}
+}
+\newcommand{\resumeResearchTitle}[2]{%
+  \par {\fontsize{10.95}{13}\selectfont\bfseries #1}\par
+  \vspace{.40mm}{\fontsize{9.65}{11.6}\selectfont #2}\par\vspace{1.25mm}
+}
+\newcommand{\resumeSkill}[2]{%
+  \par{\fontsize{10.25}{12.25}\selectfont\textbf{#1:} #2}\par\vspace{.70mm}
+}
+\newcommand{\resumeEducation}[2]{%
+  \begin{tabularx}{\textwidth}{@{}X r@{}}
+   {\fontsize{10.8}{13}\selectfont\bfseries #1} & {\fontsize{9.65}{11.6}\selectfont #2}
+  \end{tabularx}\par\vspace{1.2mm}
+}
+\newcommand{\resumeDegree}[2]{%
+  \begin{tabularx}{\textwidth}{@{}X r@{}}
+    {\fontsize{10.05}{12.1}\selectfont\itshape #1} & {\fontsize{9.65}{11.6}\selectfont #2}
+  \end{tabularx}\par\vspace{.8mm}
+}
+
+% BEGIN RESUME HELPER EDITABLE CONTENT
+% Replace every fictional example with verified candidate facts.
+% Local name is optional; leave empty when not applicable.
+% Do not add missing contact fields, credentials, projects or claims.
+% Escape LaTeX special characters in text, and preserve verified link targets.
+\newcommand{\candidateName}{Example Candidate}
+\newcommand{\candidateLocalName}{範例姓名}
+\newcommand{\candidateHeadline}{Software Engineer $\vert$ Backend Systems}
+\newcommand{\candidateContact}{%
+  \href{mailto:candidate@example.com}{candidate@example.com}\quad $\vert$\quad
+  \href{https://example.com/code}{Portfolio}\quad $\vert$\quad
+  \href{https://example.com/profile}{Professional Profile}}
+\hypersetup{pdfauthor={\candidateName},pdftitle={\candidateName\ - Resume}}
+
+\begin{document}
+\resumeHeader
+
+\resumeSection{Experience}
+\resumeJob{Example Organization}{Software Engineer}{Jan 2023 -- Present}
+\resumeBullet{Developed \textbf{backend services} for document processing and internal operations, maintaining clear interfaces for downstream consumers.}
+\resumeBullet{Implemented \textbf{input validation and error handling} to make service behavior predictable and simplify troubleshooting.}
+\resumeBullet{Built automated regression tests for core business logic and documented service contracts for future maintainers.}
+
+\resumeJob{Example Studio}{Software Engineering Intern}{Jun 2022 -- Dec 2022}
+\resumeBullet{Created a \textbf{data processing pipeline} with Python and SQL to prepare structured records for reporting.}
+\resumeBullet{Collaborated on code review, integration testing, and technical documentation.}
+
+\resumeSection{Projects}
+\resumeResearchTitle{Example Document Index}{\textit{Personal Project}\quad |\quad \href{https://example.com/project}{Project}}
+\resumeBullet{Designed a \textbf{document indexing prototype} with search and filtering across a synthetic collection.}
+\resumeBullet{Compared retrieval methods using a reproducible evaluation script and documented the limitations.}
+
+\resumeSection{Technical Skills}
+\resumeSkill{Languages}{Python, SQL}
+\resumeSkill{Backend \& Data}{FastAPI, PostgreSQL}
+\resumeSkill{Development \& Testing}{Git, Docker, pytest}
+
+\resumeSection{Education}
+\resumeEducation{Example University}{Example City}
+\resumeDegree{B.S., Computer Science}{2018 -- 2022}
+% END RESUME HELPER EDITABLE CONTENT
+\end{document}
