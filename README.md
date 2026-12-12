@@ -1,71 +1,59 @@
 # Resume Helper
 
-**English** | [繁體中文](README.zh-TW.md)
+**English** · [繁體中文](README.zh-TW.md)
 
-**One master resume. Small, evidence-based revisions for the jobs your AI agent finds.**
+Should you send your current resume or tailor it for this job? Resume Helper gives your AI agent a way to compare a job posting with your experience, explain what matters, and prepare a separate PDF when a few edits would help.
 
-Resume Helper is an [Agent Skill](https://agentskills.io/specification) for personal AI agents, Codex, Claude Code and other compatible hosts. It helps your agent review your resume, match actual job requirements to your experience, decide whether tailoring is worthwhile, and produce a validated job-specific resume without overwriting your master.
+[Install](#install) · [Try it](#try) · [Connect your job search](#jobs) · [PDF help](#pdf) · [Developer tools](#tools)
 
-No separate application server, database, MCP server or LLM API key is required. Your existing agent provides the reasoning and job-search capabilities; Resume Helper provides resume-specific instructions, templates and deterministic PDF diagnostics.
+<a id="try"></a>
+## Try it with one job
 
-> **Version note:** This README describes the current development source on main. The published v0.3.0 archive predates the LaTeX tailoring workflow. Use the latest main for the features below; native host installation and execution depend on the host's capabilities.
+1. [Install Resume Helper](#install) in your agent and start a new session in a private workspace.
+2. Attach your **resume PDF** and paste the **job description**. A link works if your agent can read the full posting.
+3. Copy this prompt. You can start with just the PDF for a general review.
 
-## 1. Use with your personal job-search agent
+> Use Resume Helper to review my resume for this role. Show me the three most important requirements and quote the experience that supports each one. Tell me whether to use my current PDF, make a small edit, or clarify a gap. Show me the proposed wording before editing.
 
-Already using an agent to search or monitor openings? This is the primary workflow. You do not need to manually copy each job description into a new conversation.
+**Example** · A platform role calls for someone who can run a production service. The candidate already mentions on-call work further down the resume. Moving it into the first bullet makes the match easier to see.
 
-Give your agent access to the complete Skill, your master resume PDF and your job preferences in a private workspace. Optionally provide your original LaTeX project, career profile and evidence ledger. The host agent retrieves jobs using its own tools; it passes each relevant job's actual description and candidate context to Resume Helper.
-
-~~~mermaid
-flowchart TD
-    A[Personal agent discovers a relevant job] --> B[Resume Helper: prepare-resume-for-job]
-    C[Master resume and verified career context] --> B
-    B --> D{Resume action}
-    D -->|REUSE_EXISTING| E[Keep original PDF]
-    D -->|TAILOR_RECOMMENDED| F[Authorized light revision of a copy]
-    D -->|NEEDS_CANDIDATE_INPUT| G[Ask about material gaps]
-    F --> H[Original LaTeX or bundled template]
-    H --> I[Compile and validate]
-    I --> J[Return source PDF and changes]
-    E --> K[Present original for review]
-    J --> L[Human approval before submission]
-    K --> L
-~~~
-
-### Example instruction for your agent
-
-~~~text
-Whenever you find a job matching my preferences, use Resume Helper
-to compare its actual job description with my master resume.
-If the original is suitable, keep it unchanged.
-If a small, truthful revision would materially improve relevance,
-you may prepare a separate tailored copy using my own LaTeX source
-if provided, or the bundled template otherwise.
-Use only verified experience. Ask me about material evidence gaps.
-Check and install missing TeX dependencies if authorized, compile,
-validate, and show the job link, fit assessment, changes and resume files.
-Never overwrite my master resume or submit without my approval.
-~~~
-
-Use this instruction in an existing job-search routine or scheduled workflow if your host supports it. Resume Helper does **not** independently discover jobs, run a scheduler, maintain long-term personal memory, or submit applications. The host must provide the retrieved job description, workspace access, context and permissions.
-
-### What tailoring means
-
-Make the smallest useful change: emphasize relevant experience, adjust the headline, reorder bullets, refine wording or select supported skills. Do not invent qualifications, metrics, responsibilities or outcomes. A well-matched resume is reused, not rewritten for every opening. Every tailored version starts from the approved master rather than accumulating changes from previous applications.
-
-| Decision | Result |
+| | Experience bullet |
 | --- | --- |
-| REUSE_EXISTING | Keep the original PDF unchanged |
-| TAILOR_RECOMMENDED | Explain useful changes; produce a separate version when authorized |
-| NEEDS_CANDIDATE_INPUT | Ask for material missing evidence or preferences |
+| Before | Built and operated a FastAPI service for internal document search. |
+| Suggested | Built and operated a FastAPI document search service, owned on-call support, and managed latency budgets and pre-release regression checks. |
 
-See [Agent integration](docs/AGENT_INTEGRATION.md) and [synthetic decision examples](examples/synthetic/README.md).
+The candidate can substantiate API operations. Experience serving ML models still needs confirmation. [See the sample resume](examples/synthetic/candidate-resume-excerpt.md) and [job posting](examples/synthetic/tailor-recommended/job-description.md).
 
-## 2. Install
+| Decision | What happens next |
+| --- | --- |
+| `REUSE_EXISTING` | Your current PDF already covers the important requirements. Use it as is. |
+| `TAILOR_RECOMMENDED` | Review the suggested edits. Approve a separate copy with the prompt below. |
+| `NEEDS_CANDIDATE_INPUT` | Answer a specific question about your experience or preferences before proceeding. |
 
-Choose marketplace installation or manual Skill installation, not both. These are community marketplace configurations, not a claim of official directory approval.
+**Ready to create the PDF?**
 
-### Codex marketplace
+> Apply the approved edits to a copy of my master resume. Use my original LaTeX project if attached, otherwise use the bundled template. Compile and check the PDF. Return the edited source, the PDF if available, a short change log and anything I should review. Leave submission to me.
+
+<a id="jobs"></a>
+## Connect your job search
+
+If your agent already searches for openings, add this to its instructions or scheduled task. Give it access to your master PDF and job preferences once in that workspace.
+
+> For each matching job you find, open the full posting and use Resume Helper to compare it with my master resume. Return the job link and your reasoning. Reuse the original when it fits. When small changes would help, you may create a separate copy for that job using only verified facts. Start from the master each time. Ask me about important gaps. Return the source, checked PDF when available, and changes for my review. Do not submit applications.
+
+Your agent handles search, scheduling and access to files. Resume Helper supplies the review instructions, templates and PDF checks. It uses your agent’s model and requires no separate API key or server.
+
+[Agent setup](docs/AGENT_INTEGRATION.md) · [Sample decisions](examples/synthetic/README.md) · [Optional career profile](templates/candidate-profile.template.md) · [Evidence ledger](templates/evidence-ledger.template.md)
+
+<a id="install"></a>
+## Install
+
+Choose one method. Use the latest `main` for LaTeX tailoring. The `v0.3.0` archive predates that workflow.
+
+Install Python 3.10+ and PyMuPDF **where your agent runs commands**. For a cloud agent, check that its workspace can read your files and run Python.
+
+<details>
+<summary>Codex marketplace</summary>
 
 ~~~bash
 codex plugin marketplace add arthur422tp/resume_helper
@@ -81,7 +69,10 @@ codex plugin marketplace upgrade resume-helper-marketplace
 
 See [Codex plugin documentation](https://developers.openai.com/plugins/build/plugins).
 
-### Claude Code marketplace
+</details>
+
+<details>
+<summary>Claude Code marketplace</summary>
 
 ~~~bash
 claude plugin marketplace add arthur422tp/resume_helper
@@ -91,7 +82,10 @@ python -m pip install "PyMuPDF>=1.24,<2"
 
 Use `/resume-helper:resume-audit` or select the installed skill in a new session. See [Claude Code marketplace documentation](https://code.claude.com/docs/en/plugins/marketplaces).
 
-### Manual Skill installation (including other agents)
+</details>
+
+<details>
+<summary>Manual Skill installation (including other agents)</summary>
 
 ~~~bash
 git clone https://github.com/arthur422tp/resume_helper.git
@@ -113,12 +107,26 @@ cp -R skills/resume-audit "$HOME/.claude/skills/"
 
 For a project-only installation, use the equivalent skill directory in your private workspace. For other personal agents, follow their own Skill import process and ensure the complete directory is accessible in their execution environment. To update, pull the latest source and replace the installed Skill; restart or refresh the host as needed. Do not assume cloud agents share local files or installed tools.
 
-### Runtime requirements
+</details>
+
+<a id="pdf"></a>
+## PDF questions
+
+**Can I keep my layout if I only have a PDF?** A PDF is enough for review, matching and reuse. To keep your layout when editing, include the complete LaTeX project, fonts and images, and name the entry file and compiler. With only a PDF, a new version uses the [bundled A4 template](skills/resume-audit/assets/latex/default.tex), which changes the layout.
+
+**Why did I only get a .tex file?** The compiler, packages or fonts may be missing. The agent checks the environment, attempts authorized setup and tests compilation. If setup is blocked, keep the edited source and use the reported reason to resolve the issue before compiling again. Reviews work without TeX.
+
+**Does PASS mean I can submit?** Check the rendered pages, links and claims yourself. The PDF checks can flag missing text, lost links and overlapping text. Commercial applicant tracking systems (ATS) use their own criteria. Review any `WARN` details. `FAIL` signals a failed check and `NOT RUN` identifies an outstanding check.
+
+**Where should I keep my files?** Store personal information and job materials in a private workspace outside this public repository. The Python scripts process PDFs in the execution environment. Check your agent provider’s settings for cloud processing. [Privacy](PRIVACY.md)
+
+<details>
+<summary>PDF tools and fonts</summary>
 
 | Task | Requirements |
 | --- | --- |
 | Scripted PDF audit | Python 3.10+ and PyMuPDF |
-| Independent PDF extraction | Poppler (`pdftotext`), optional for audit; recommended for final PDF preflight |
+| Independent PDF extraction | Poppler (`pdftotext`), optional for audit; required for a full preflight PASS |
 | Default LaTeX PDF generation | XeLaTeX, required packages, Liberation Serif and Noto Sans CJK TC |
 | Custom source generation | Original compiler, packages, fonts and assets |
 
@@ -133,87 +141,15 @@ sudo apt-get install -y texlive-xetex texlive-latex-recommended texlive-lang-chi
 
 Install only what is missing. Package availability varies; macOS and Windows use their supported TeX distribution and font setup. See [TeX environment setup](skills/resume-audit/references/tex-environment.md) for checks and smoke compilation. If installation is blocked, return the edited .tex with the actual blocker; do not replace LaTeX with Markdown or another renderer.
 
-## 3. Use directly, without job monitoring
+</details>
 
-| Goal | Provide | Output |
-| --- | --- | --- |
-| Audit a resume | PDF | Prioritized findings and fixes |
-| Match one job | PDF + JD | Requirement/evidence map and recommendation |
-| Generate a tailored resume | PDF + JD | Edited source and PDF if compilation and validation succeed |
-| Preserve your own layout | PDF + JD + original source project | Content-only changes to a copy using original tools |
-| Compare versions | Old PDF + new PDF | Parser/content regression findings |
+<a id="tools"></a>
+## Developer tools
 
-**Audit only**
+[All review modes](skills/resume-audit/SKILL.md) · [Validation rules](docs/invariants.md)
 
-~~~text
-Use Resume Helper to audit resume.pdf for AI Engineer roles.
-Run the PDF diagnostics and flag only material issues.
-Do not edit or regenerate the resume.
-~~~
-
-**Tailor to one job**
-
-~~~text
-Use Resume Helper to compare resume.pdf with job-description.md.
-If tailoring is worthwhile, prepare a separate tailored resume.
-Use the default LaTeX template, compile and validate the result.
-Return the source, PDF if generated, and change log.
-Do not overwrite the original or submit an application.
-~~~
-
-**Use your own LaTeX**
-
-~~~text
-My original LaTeX project is in ./resume-source/ (entrypoint: resume.tex).
-Tailor the resume to job-description.md. Preserve fonts, macros,
-geometry and the original compiler. Edit a copy and validate the PDF.
-~~~
-
-Other supported modes: `quick-review`, `full-audit`, `ats-check`, `regression-check`, `jd-match`, `market-review`, `targeted-revision`, `prepare-resume-for-job`. See [SKILL.md](skills/resume-audit/SKILL.md) for details. Natural-language requests are sufficient when the host supports Skill discovery.
-
-## 4. Resume source and layout
-
-You do not need to know LaTeX. For authorized generation without a custom source, the Skill uses the bundled single-file [default.tex](skills/resume-audit/assets/latex/default.tex) (A4, XeLaTeX, English/Chinese fonts). It copies the file, replaces fictional content with your verified facts, and checks that the protected style region is unchanged.
-
-If you supply your own LaTeX project, it takes priority. The agent should preserve its preamble, macros, fonts, geometry and engine, and review the source diff. Other original formats are allowed only when explicitly selected and their original toolchain is available. The default template is a new layout, not a faithful reconstruction of an arbitrary PDF; provide the original source if exact layout preservation matters.
-
-When compilation cannot be completed, the agent returns the edited source and reports NOT RUN or FAIL. It must not silently substitute a different font or renderer. Markdown rendering is only for explicitly requested draft previews.
-
-A suggested private workspace (not a required directory structure):
-
-~~~text
-private-resume-workspace/
-  candidate/
-    master-resume.pdf
-    source/resume.tex         # optional; include all project assets
-    candidate-profile.md     # optional
-    evidence-ledger.md       # optional
-  jobs/
-    example-company-role/
-      job-description.md
-      resume.tex
-      resume.pdf
-      audit-report.md
-~~~
-
-Optional blank templates: [candidate profile](templates/candidate-profile.template.md), [evidence ledger](templates/evidence-ledger.template.md). Keep real files outside this public repository.
-
-## 5. Validation and deliverables
-
-The agent combines evidence-based review with local deterministic checks:
-
-| Check | Scope |
-| --- | --- |
-| PDF text and parser fidelity | PyMuPDF raw/sorted extraction, optional Poppler, Unicode and token-order warnings |
-| Keyword coverage | Expected visible phrases vs. target JD terms; missing JD terms are not parser failures |
-| Links and content regression | Offline URI checks and comparison with the master |
-| Template lock | Protected bytes of the bundled LaTeX template; source diff review for custom projects |
-| PDF quality gate | Expected text, independent extraction, URI retention, font inventory and embedding, page count/dimensions, geometry |
-| Visual and evidence review | Agent/human checks of actual rendered pages and supported claims |
-
-Expect a decision, supporting evidence and unresolved gaps, actual source and compiler result, validation statuses, change log and artifact paths where available. PASS / WARN / FAIL / NOT RUN describe checked scopes only; a parser or geometry PASS is not proof of visual quality or ATS acceptance. Full automated visual/layout equivalence is not implemented. The agent must obtain human approval before submission.
-
-## 6. Run scripts directly (optional)
+<details>
+<summary>Run PDF checks, compilation and tests directly</summary>
 
 From the repository root:
 
@@ -236,12 +172,7 @@ python skills/resume-audit/scripts/visual_qa.py ./jobs/example/resume.pdf
 
 The expected-text file must contain the intended complete visible text, independently prepared from candidate content, not extracted from the generated PDF. For custom source, review its source diff instead of the default template lock. TeX is executable input; `--trusted-source` is not a sandbox. See [PDF quality gate](skills/resume-audit/references/pdf-quality-gate.md) and [layout preservation](skills/resume-audit/references/layout-preservation.md). The quality gate exits 0 on PASS, 1 on WARN/FAIL, 2 on execution failure; audit diagnostics may return 0 with warnings.
 
-## 7. Privacy, limitations and development
-
-- The bundled Python diagnostics do not upload resumes. Your host may process data in a cloud environment; review its data settings and permissions.
-- Never commit personal resumes, confidential JDs, evidence ledgers or private outputs to this public repository.
-- No commercial ATS scoring, guaranteed hiring outcome, arbitrary PDF reconstruction or automatic application submission.
-- Skill compliance depends on the host; CI is not proof of native client or end-to-end agent behavior.
+The benchmark times Python text matching and PDF checks. Model generation and LaTeX compilation are outside its scope.
 
 ~~~bash
 python -m pip install -r requirements.txt
@@ -250,5 +181,7 @@ python benchmarks/pdf.py
 ~~~
 
 CI tests Python 3.10 and 3.12 with synthetic fixtures; the full suite requires XeLaTeX and Poppler pdftotext. For contributions and distribution, see [Publishing](docs/PUBLISHING.md), [Product direction](docs/PRODUCT_DIRECTION.md), [Privacy](PRIVACY.md) and [Releases](https://github.com/arthur422tp/resume_helper/releases).
+
+</details>
 
 Resume Helper is licensed under **AGPL-3.0-only**. See [LICENSE](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md) for PyMuPDF licensing and the adapted MIT LaTeX template. Dependencies and fonts are installed separately.
