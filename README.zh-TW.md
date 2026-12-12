@@ -4,7 +4,30 @@
 
 看到一份想投的職缺，手上的履歷可以直接投嗎？Resume Helper 會引導你的 AI Agent 對照職缺要求和實際經歷，指出哪裡值得改。需要微調時，Agent 可以另外產生一份職缺專用的 PDF，保留原版履歷。
 
-[安裝](#install) · [第一次使用](#try) · [搭配求職 Agent](#jobs) · [PDF 常見問題](#pdf) · [開發工具](#tools)
+[安裝](#install) · [常駐助手掃職缺](#jobs) · [單一職缺](#try) · [PDF 常見問題](#pdf) · [開發工具](#tools)
+
+<a id="jobs"></a>
+## 我的用法｜讓常駐助手邊找職缺、邊準備履歷
+
+我平常就讓 GPT Dot 持續掃描符合求職偏好的新職缺。接上 Resume Helper 後，我希望每次收到職缺通知，就能一起看到這份工作適不適合我、該用哪一版履歷，以及為什麼值得改。
+
+如果你也在用 GPT Dot、Muse 這類個人常駐助手，直接把下面這段話加進**原本的求職監控任務**就好。助手負責追蹤職缺和發通知。請先確認它能讀取完整職缺、私人工作區裡的原版履歷和[完整的 Resume Helper 技能](#install)。要一併產生 PDF，執行環境還需要能使用 [PDF 工具](#pdf)。
+
+**可直接貼給常駐助手的指令**
+
+> 請繼續依照我原本設定的來源、頻率和求職偏好追蹤職缺。每次找到新的合適職缺，就讀取完整職缺說明，用 Resume Helper 的 `prepare-resume-for-job` 對照我的原版履歷。
+>
+> 如果原版就適合，直接告訴我可以沿用。如果微調會更好，你可以為這份職缺另存一份客製化履歷。每次都從原版開始，只使用我確認過的經歷。若讀不到完整職缺，或有關鍵經歷需要確認，請具體告訴我缺什麼。
+>
+> 請在同一則通知裡附上公司、職稱、職缺連結、適合我的理由和履歷建議。有微調的話，一併附上修改摘要、原始檔、產出的 PDF 和檢查結果。若有步驟無法完成，請說明原因。最後由我確認並自行投遞。
+
+**收到的通知可能長這樣** · [虛構職缺範例](examples/synthetic/tailor-recommended/job-description.md)
+
+> **Adventure Works ML · Inference Platform Engineer**｜建議微調
+>
+> 這個職缺重視正式環境的服務穩定性。建議把你負責 FastAPI 服務值班、管理延遲預算和上線前回歸測試的經驗移到第一點。這些都有履歷佐證。還有一點想確認，你當時也維運過模型推論端點嗎？還是主要負責文件搜尋 API？
+
+[串接求職 Agent](docs/AGENT_INTEGRATION.zh-TW.md) · [三種判斷範例](examples/synthetic/README.md) · [個人經歷模板](templates/candidate-profile.template.md) · [經歷佐證表](templates/evidence-ledger.template.md)
 
 <a id="try"></a>
 ## 先拿一份職缺試試
@@ -33,17 +56,6 @@
 **確認後，直接請 Agent 產生 PDF**
 
 > 請把我同意的修改套用到原版履歷的副本。如果我提供了 LaTeX 專案，請沿用原版型，否則使用內建模板。完成編譯和檢查後，交付修改後的原始檔、成功產出的 PDF、修改摘要和需要我確認的地方。由我自己投遞。
-
-<a id="jobs"></a>
-## 讓求職 Agent 找到職缺後，順便幫你微調履歷
-
-如果你已經讓 Agent 定期找工作，把下方指令加進原本的排程，並讓它在私人工作區讀取你的原版履歷和求職偏好，就能省去逐筆複製職缺的步驟。
-
-> 每次找到符合我偏好的職缺，請讀取完整職缺說明，用 Resume Helper 對照我的原版履歷，附上職缺連結和判斷理由。適合直接投就沿用原版。值得微調時，可以根據已確認的經歷，為該職缺另存一份履歷。每次都從原版開始改。遇到會影響判斷的資訊缺口，先問我。請交付原始檔、成功產出並檢查過的 PDF 和修改摘要，讓我確認後自行投遞。
-
-搜尋職缺、執行排程和讀取檔案由你的 Agent 負責。Resume Helper 提供履歷審查流程、模板和 PDF 檢查工具，沿用 Agent 的模型，免另外申請 API 金鑰或架設伺服器。
-
-[串接求職 Agent](docs/AGENT_INTEGRATION.zh-TW.md) · [三種判斷範例](examples/synthetic/README.md) · [個人經歷模板](templates/candidate-profile.template.md) · [經歷佐證表](templates/evidence-ledger.template.md)
 
 <a id="install"></a>
 ## 安裝
