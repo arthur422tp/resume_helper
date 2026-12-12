@@ -4,7 +4,7 @@ The package has one implementation under `skills/resume-audit/`. Root `plugin.js
 
 ## Validate before distribution
 
-From a clean checkout:
+Run from a clean checkout with Python 3.10+, Git, Poppler, and the [complete XeLaTeX environment](../skills/resume-audit/references/tex-environment.md) including xeCJK and both template fonts. The suite compiles the bundled template and a copy missing a job. Review any edits to the independent text and link fixtures in tests/fixtures against the approved content.
 
 ```bash
 python -m pip install -r requirements.txt
@@ -23,13 +23,10 @@ The parameterized release workflow reads the version from `plugin.json` (or a wo
 The following command intentionally archives only tracked, explicitly selected package files from the current commit. It omits .git, marketplace catalogs, the Claude and compatibility manifests, tests, and untracked local resumes.
 
 ```bash
-mkdir -p dist
-VERSION=$(python -c 'import json; print(json.load(open("plugin.json"))["version"])')
-git archive --format=zip --output=dist/resume-helper-$VERSION.zip HEAD \
-  plugin.json assets skills/resume-audit requirements.txt README.md PRIVACY.md LICENSE THIRD_PARTY_NOTICES.md
+python tools/build_release.py
 ```
 
-Update the filename for later versions. Inspect the archive before uploading; it must contain one plugin root with plugin.json, its referenced assets, and skills/resume-audit/SKILL.md. Never ship resumes or credentials. Do not bundle third-party binaries or dependencies without reviewing their licenses.
+The builder checks the manifest version, ZIP integrity, local inline Markdown links and explicit HTML anchors before writing the archive to dist/. The ZIP includes both READMEs, documentation, blank templates and synthetic examples. Inspect the archive before uploading; it must contain one plugin root with plugin.json, its referenced assets, and skills/resume-audit/SKILL.md. Never ship resumes or credentials. Do not bundle third-party binaries or dependencies without reviewing their licenses.
 
 ## Public directory checklist
 

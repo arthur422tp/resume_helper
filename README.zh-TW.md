@@ -194,7 +194,7 @@ python -m unittest discover -s tests -v
 python benchmarks/pdf.py
 ~~~
 
-CI 使用 Python 3.10 與 3.12 及合成測試資料；完整測試需要 XeLaTeX 和 Poppler pdftotext。貢獻與分發請參考 [Publishing](docs/PUBLISHING.md)、[產品方向](docs/PRODUCT_DIRECTION.zh-TW.md)、[隱私](PRIVACY.md) 及 [Releases](https://github.com/arthur422tp/resume_helper/releases)。
+CI 使用 Python 3.10 與 3.12 及合成測試資料。完整測試需要[模板編譯環境](skills/resume-audit/references/tex-environment.md)，包含 xeCJK、Liberation Serif、Noto Sans CJK TC 及 Poppler。貢獻與分發請參考 [Publishing](docs/PUBLISHING.md)、[產品方向](docs/PRODUCT_DIRECTION.zh-TW.md)、[隱私](PRIVACY.md) 及 [Releases](https://github.com/arthur422tp/resume_helper/releases)。
 
 </details>
 

@@ -1,5 +1,8 @@
 """Repository-level structural checks; not a substitute for host validation."""
 import json
+from tempfile import TemporaryDirectory
+from zipfile import ZipFile
+from tools.build_release import check_links
 from pathlib import Path
 import re
 import unittest
@@ -13,6 +16,17 @@ def load(path):
 
 
 class PackagingTests(unittest.TestCase):
+    def test_zip_rejects_missing_relative_files_and_anchors(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "docs.zip"
+            with ZipFile(path, "w") as archive:
+                archive.writestr("docs/start.md", "[home](../README.md#start) [guide](guide.md)")
+                archive.writestr("README.md", '<a id="install"></a>')
+            with ZipFile(path) as archive, self.assertRaises(ValueError) as error:
+                check_links(archive)
+            self.assertIn("../README.md#start", str(error.exception))
+            self.assertIn("guide.md", str(error.exception))
+
     def test_manifest_identity(self):
         portable = load("plugin.json")
         for path in (".codex-plugin/plugin.json", ".claude-plugin/plugin.json"):
