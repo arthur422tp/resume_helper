@@ -140,14 +140,14 @@ def link_counts(path):
                    for r in records if r["target"])
 
 
-def parse_expected_link(value):
-    # A bare URI may contain query parameters with equals signs.
-    if audit_pdf.inspect_uri(value) is None:
-        return value
+def parse_expected_link(value, actual_uris=()):
     label, sep, uri = value.partition("=")
-    if not sep or not label.strip() or audit_pdf.inspect_uri(uri):
-        raise ValueError("expected-link must be URI or LABEL=URI")
-    return label, uri
+    if audit_pdf.inspect_uri(value) is None:
+        # Preserve a literal target (even with '=https://' in its path), and keep
+        # query strings and fragments intact when they contain nested URLs.
+        if value in actual_uris or not sep or "?" in label or "#" in label or audit_pdf.inspect_uri(uri):
+            return value
+    return audit_pdf.expected_link_pair(label, uri)
 
 
 def validate(pdf, baseline, expected_text, *, expected_terms=(), expected_links=()):
@@ -171,11 +171,11 @@ def validate(pdf, baseline, expected_text, *, expected_terms=(), expected_links=
     required_uris = set()
     for expected in expected_links:
         if isinstance(expected, str):
-            expected = parse_expected_link(expected)
+            expected = parse_expected_link(expected, uris)
         if isinstance(expected, str):
             required_uris.add(expected)
         else:
-            label, uri = expected
+            label, uri = audit_pdf.expected_link_pair(*expected)
             required.setdefault((audit_pdf.normalize(label), uri), 1)
     missing_links = sum((required - actual).values())
     missing_links += len(required_uris.difference(uris, old_uris))
@@ -219,12 +219,14 @@ def main(argv=None):
     parser.add_argument("--expected-link", action="append", default=[],
                         metavar="[LABEL=]URI",
                         help="required URI or label-to-URI association (offline)")
+    parser.add_argument("--expected-link-pair", action="append", nargs=2, default=[],
+                        metavar=("LABEL", "URI"), help="require this label and URI as separate arguments")
     args = parser.parse_args(argv)
     try:
         result = validate(args.pdf, args.baseline,
                           Path(args.expected_text).read_text(encoding="utf-8"),
                           expected_terms=args.expected_term,
-                          expected_links=args.expected_link)
+                          expected_links=args.expected_link + args.expected_link_pair)
     except Exception as exc:
         print(json.dumps({"status": "NOT RUN", "error": type(exc).__name__,
                           "submission_ready": False}))

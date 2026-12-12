@@ -190,6 +190,56 @@ class QualityTests(unittest.TestCase):
                 self.assertFalse(match("é" + word, word))
             self.assertFalse(match("Café", "Caf"))
 
+    def test_c_family_term_boundaries(self):
+        for match in (gate.has_phrase, audit_pdf.has_term):
+            for listed in ("C", "C++", "C#"):
+                for requested in ("C", "C++", "C#"):
+                    with self.subTest(matcher=match, listed=listed, requested=requested):
+                        self.assertEqual(match("熟悉" + listed + "開發", requested),
+                                         listed == requested)
+            self.assertTrue(match("C/C++", "C"))
+            self.assertFalse(match("using C++", "using C"))
+        pdf = self.pdf("skills.pdf", text="Python and C++")
+        report = audit_pdf.check(pdf, target_terms=["C", "C++", "C#"])
+        self.assertEqual([item["status"] for item in report["target_term_coverage"]],
+                         ["ABSENT", "PRESENT", "ABSENT"])
+
+    def test_url_link_labels_cli(self):
+        path = self.root / "links.pdf"
+        uri = "https://example.com/profile"
+        query = uri + "?next=https://example.org/a=b"
+        literal = uri + "=https://example.org/path"
+        with pymupdf.open() as doc:
+            page = doc.new_page()
+            for y, target in [(72, uri), (108, query), (144, literal)]:
+                page.insert_text((72, y), target)
+                page.insert_link({"kind": pymupdf.LINK_URI, "uri": target,
+                                  "from": page.search_for(target)[-1]})
+            doc.save(path)
+        text = self.root / "intended.txt"
+        text.write_text("\n".join((uri, query, literal)), encoding="utf8")
+        for args, status in [
+            (["--expected-link", uri + "=" + uri], "PASS"),
+            (["--expected-link", query], "PASS"),
+            (["--expected-link", literal], "PASS"),
+            (["--expected-link-pair", query, query], "PASS"),
+            (["--expected-link-pair", query, uri], "FAIL"),
+            (["--expected-link", uri + "=https://example.org/wrong"], "FAIL"),
+        ]:
+            with self.subTest(args=args):
+                proc = subprocess.run([sys.executable, str(SCRIPTS / "validate_generated_pdf.py"),
+                                       str(path), "--baseline", str(path), "--expected-text",
+                                       str(text), *args], capture_output=True, text=True)
+                self.assertTrue(proc.stdout, proc.stderr)
+                check = json.loads(proc.stdout)["checks"]["hyperlink_regression"]
+                self.assertEqual(check["status"], status)
+
+        audit = subprocess.run([sys.executable, str(SCRIPTS / "audit_pdf.py"), "check",
+                                str(path), "--expected-link-pair", query, query],
+                               capture_output=True, text=True, check=True)
+        self.assertFalse(any(issue["code"].startswith("expected_link_")
+                             for issue in json.loads(audit.stdout)["links"]["issues"]))
+
     def test_expected_link_cli(self):
         pdf = self.pdf("profile.pdf", text="Profile")
         text = self.root / "intended.txt"

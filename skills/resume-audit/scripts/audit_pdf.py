@@ -29,6 +29,9 @@ def phrase_pattern(value):
         raise ValueError("terms must not be empty")
     left = "" if re.fullmatch(f"[{_CJK}]", value[0]) else f"(?<!{_WORD})"
     right = "" if re.fullmatch(f"[{_CJK}]", value[-1]) else f"(?!{_WORD})"
+    # A literal ending in the language name C must not match the start of C++ or C#.
+    if re.search(rf"(?<!{_WORD})[Cc]$", value):
+        right += r"(?!\+\+|#)"
     return re.compile(left + re.escape(value) + right)
 
 
@@ -84,6 +87,12 @@ def inspect_uri(uri):
     except ValueError:
         return "malformed_link_target"
     return None
+
+
+def expected_link_pair(label, uri):
+    if not label.strip() or inspect_uri(uri):
+        raise ValueError("expected a nonempty link label and a valid http(s) or mailto URI")
+    return label, uri
 
 
 def inspect_links(path, expected_links=(), include_links=False):
@@ -254,17 +263,17 @@ def main(argv=None):
     audit.add_argument("--expected-term", "--term", dest="term", action="append", default=[])
     audit.add_argument("--target-term", action="append", default=[])
     audit.add_argument("--expected-link", action="append", default=[], metavar="LABEL=URI")
+    audit.add_argument("--expected-link-pair", action="append", nargs=2, default=[],
+                       metavar=("LABEL", "URI"))
     audit.add_argument("--include-links", action="store_true")
     diff.add_argument("--term", action="append", default=[])
     args = parser.parse_args(argv)
     try:
         if args.command == "check":
-            expected_links = []
+            expected_links = [expected_link_pair(*pair) for pair in args.expected_link_pair]
             for pair in args.expected_link:
-                label, sep, uri = pair.partition("=")
-                if not sep or not label.strip() or inspect_uri(uri):
-                    raise ValueError("expected-link must be LABEL=valid http(s) or mailto URI")
-                expected_links.append((label, uri))
+                label, _, uri = pair.partition("=")
+                expected_links.append(expected_link_pair(label, uri))
             report = check(args.pdf, args.term, args.include_text,
                            target_terms=args.target_term, expected_links=expected_links,
                            include_links=args.include_links)
