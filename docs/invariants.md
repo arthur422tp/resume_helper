@@ -44,7 +44,7 @@ because both operations delete individual characters after NFKC.
 * The gate checks case-sensitive NFKC text with folded spaces. The audit also
   folds case. Both require Unicode word boundaries except at Han, kana or
   Hangul edges. Thus Python matches 中文Python, Caf misses Café and C++ misses
-  C++17. This rule does not perform linguistic segmentation.
+  C++17. A standalone C at the end of a phrase does not match C++ or C#. This rule does not perform linguistic segmentation.
 
 ## Other contracts
 

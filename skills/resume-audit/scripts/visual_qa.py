@@ -77,8 +77,10 @@ def inspect(path):
 
             if not spans:
                 warn("no_extractable_text", has_images=bool(images))
+            # Extracted spans use unrotated coordinates, while page.rect includes rotation.
+            text_bounds = page.rect * page.derotation_matrix
             for index, box in enumerate(spans, 1):
-                if _overflows(page.rect, box):
+                if _overflows(text_bounds, box):
                     warn("page_overflow", span=index)
             for (i, left), (j, right) in combinations(enumerate(spans, 1), 2):
                 if left[1] < right[3] and right[1] < left[3] and _intersects(left, right):

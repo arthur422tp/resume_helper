@@ -29,6 +29,24 @@ class VisualQaTests(unittest.TestCase):
         self.assertIn(report["status"], {"WARN", "FAIL"})
         self.assertIn("page_overflow", {issue["code"] for issue in report["issues"]})
 
+    def test_rotated_page_bounds(self):
+        for rotation in (0, 90, 180, 270):
+            with self.subTest(rotation=rotation):
+                path = self.root / f"rotated-{rotation}.pdf"
+                with pymupdf.open() as doc:
+                    for x in (100, -2):
+                        page = doc.new_page(width=360, height=540)
+                        page.set_cropbox(pymupdf.Rect(20, 30, 320, 510))
+                        page.insert_text((x, 420), "Resume experience")
+                        page.set_rotation(rotation)
+                    doc.save(path)
+                report = visual.inspect(path)
+                self.assertEqual([(issue["page"], issue["code"]) for issue in report["issues"]],
+                                 [(2, "page_overflow")])
+                expected_size = (480, 300) if rotation in (90, 270) else (300, 480)
+                page = report["pages"][0]
+                self.assertEqual((page["width"], page["height"]), expected_size)
+
     def test_substantial_overlapping_text_is_warn(self):
         path = self.root / "overlap.pdf"
         with pymupdf.open() as doc:
