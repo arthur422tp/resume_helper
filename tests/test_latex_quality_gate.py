@@ -1,4 +1,6 @@
 """Synthetic regression cases; no private resumes."""
+import json
+import subprocess
 import sys
 from pathlib import Path
 import tempfile
@@ -11,6 +13,7 @@ SCRIPTS = Path(__file__).resolve().parents[1] / "skills/resume-audit/scripts"
 sys.path.insert(0, str(SCRIPTS))
 import render_latex_resume as latex
 import validate_generated_pdf as gate
+import audit_pdf
 
 
 class QualityTests(unittest.TestCase):
@@ -137,28 +140,69 @@ class QualityTests(unittest.TestCase):
         self.assertNotIn("private text", hint)
 
         source = self.root / "broken.tex"
-        source.write_text("synthetic", encoding="utf-8")
         output = self.root / "broken.pdf"
-        fake = self.root / "xelatex"
-        fake.write_text(
-            "#!/bin/sh\n"
-            "echo '/tmp/private/job.tex:1: Undefined control sequence.'\n"
-            "echo '! Undefined control sequence.'\n"
-            "echo 'l.1 \\undefinedCommand secret@example.com'\n"
-            "exit 1\n",
-            encoding="utf-8",
-        )
-        fake.chmod(0o755)
-        self.addCleanup(os.environ.__setitem__, "PATH", os.environ["PATH"])
-        os.environ["PATH"] = str(self.root) + os.pathsep + os.environ["PATH"]
-        with self.assertRaises(RuntimeError) as ctx:
-            latex.render_latex_resume(source, output, engine="xelatex", trusted_source=True)
-        message = str(ctx.exception)
-        self.assertIn("compilation failed", message)
-        self.assertIn("Undefined control sequence", message)
-        self.assertNotIn("secret@example.com", message)
-        self.assertNotIn("/tmp/private", message)
-        self.assertFalse(output.exists())
+        for command, expected in [
+            (r"\undefinedCommand", "Undefined control sequence"),
+            (r"\PackageError{cv}{Demo Name 0912345678 secret@example.com}{help}",
+             "inspect locally using the approved toolchain"),
+        ]:
+            source.write_text(r"\documentclass{article}\begin{document}" + command
+                              + r"\end{document}", encoding="utf-8")
+            with self.assertRaises(RuntimeError) as ctx:
+                latex.render_latex_resume(source, output, engine="xelatex", trusted_source=True)
+            message = str(ctx.exception)
+            self.assertIn(expected, message)
+            for private in ("Demo Name", "0912345678", "secret@example.com", str(self.root)):
+                self.assertNotIn(private, message)
+            self.assertFalse(output.exists())
+
+    def test_repeated_link_counts(self):
+        for label in ("GitHub", ""):
+            paths = []
+            for n in range(4):
+                path = self.root / f"{label}-{n}.pdf"
+                with pymupdf.open() as doc:
+                    page = doc.new_page()
+                    page.insert_text((72, 40), "Portfolio")
+                    for i in range(3):
+                        y = 72 + 32 * i
+                        if label:
+                            page.insert_text((72, y), label)
+                        if i < n:
+                            page.insert_link({"kind": pymupdf.LINK_URI,
+                                              "from": pymupdf.Rect(70, y-14, 150, y+2),
+                                              "uri": "https://example.com/project"})
+                    doc.save(path)
+                paths.append(path)
+            for before, original in enumerate(paths):
+                for after, revised in enumerate(paths):
+                    report = gate.validate(revised, original, "Portfolio" + (" " + label)*3)
+                    check = report["checks"]["hyperlink_regression"]
+                    self.assertEqual(check["missing_count"], max(0, before-after))
+                    self.assertEqual(check["status"], "FAIL" if after < before else "PASS")
+
+    def test_unicode_word_edges(self):
+        for match in (gate.has_phrase, audit_pdf.has_term):
+            for word in ("Café", "Ελλάδα", "Москва", "Python", "C++"):
+                for prefix, suffix in [("中文", ""), ("", "工程師"), ("(", ")")]:
+                    self.assertTrue(match(prefix + word + suffix, word))
+                self.assertFalse(match(word + "17", word))
+                self.assertFalse(match("é" + word, word))
+            self.assertFalse(match("Café", "Caf"))
+
+    def test_expected_link_cli(self):
+        pdf = self.pdf("profile.pdf", text="Profile")
+        text = self.root / "intended.txt"
+        text.write_text("Profile", encoding="utf8")
+        uri = "https://example.com/profile"
+        self.assertEqual(gate.parse_expected_link(uri + "?a=b"), uri + "?a=b")
+        for value, status in [(uri, "PASS"), ("Profile=" + uri, "PASS"),
+                              (uri + "?a=b", "FAIL"), ("Other=" + uri, "FAIL")]:
+            run = subprocess.run([sys.executable, str(SCRIPTS / "validate_generated_pdf.py"),
+                                  str(pdf), "--baseline", str(pdf), "--expected-text", str(text),
+                                  "--expected-link", value], capture_output=True, text=True)
+            report = json.loads(run.stdout)
+            self.assertEqual(report["checks"]["hyperlink_regression"]["status"], status)
 
     def test_real_xelatex(self):
         source = self.root / "resume.tex"

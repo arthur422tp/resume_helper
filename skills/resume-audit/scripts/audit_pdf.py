@@ -16,18 +16,24 @@ def normalize(text):
     return " ".join(unicodedata.normalize("NFKC", text).casefold().split())
 
 
-def _ascii_word(char):
-    return char.isascii() and (char.isalnum() or char == "_")
+# Permit adjacency to Han, kana and Hangul while retaining Unicode word
+# boundaries elsewhere, including after punctuation in skills such as C++.
+_CJK = (r"\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\U00020000-\U000323af"
+        r"\u3040-\u30ff\u31f0-\u31ff\u1100-\u11ff\uac00-\ud7af")
+_WORD = rf"[^\W{_CJK}]"
+
+
+def phrase_pattern(value):
+    """Compile a literal after the caller's case and whitespace normalization."""
+    if not value:
+        raise ValueError("terms must not be empty")
+    left = "" if re.fullmatch(f"[{_CJK}]", value[0]) else f"(?<!{_WORD})"
+    right = "" if re.fullmatch(f"[{_CJK}]", value[-1]) else f"(?!{_WORD})"
+    return re.compile(left + re.escape(value) + right)
 
 
 def _term_pattern(term):
-    term = normalize(term)
-    if not term:
-        raise ValueError("terms must not be empty")
-    # English edges keep ASCII word boundaries; CJK edges allow script adjacency.
-    left = r"(?<![A-Za-z0-9_])" if _ascii_word(term[0]) else ""
-    right = r"(?![A-Za-z0-9_])" if _ascii_word(term[-1]) else ""
-    return re.compile(left + re.escape(term) + right)
+    return phrase_pattern(normalize(term))
 
 
 def has_term(text, term):
