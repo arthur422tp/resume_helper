@@ -41,10 +41,10 @@ because both operations delete individual characters after NFKC.
   in “AI Engineer” is invisible to the score. Changing the last of 100 identical
   characters still passes. Changing the second of 50 identical characters can
   yield recall 0.98 and ordered match 0.96 because of tie breaking.
-* The phrase check uses case-sensitive NFKC and folded spaces. ASCII term edges
-  keep ASCII word boundaries so Engine does not match Engineer. CJK term edges
-  omit those boundaries so mixed-script adjacency can match. This check does
-  not implement linguistic segmentation.
+* The gate checks case-sensitive NFKC text with folded spaces. The audit also
+  folds case. Both require Unicode word boundaries except at Han, kana or
+  Hangul edges. Thus Python matches 中文Python, Caf misses Café and C++ misses
+  C++17. This rule does not perform linguistic segmentation.
 
 ## Other contracts
 
@@ -63,10 +63,14 @@ because both operations delete individual characters after NFKC.
 * Gate: FAIL takes precedence. Any remaining non-PASS required check yields
   WARN. Missing Poppler therefore cannot give gate PASS. The return literal
   fixes submission_ready to false even when the gate passes. Audit target
-  coverage is absent from the issue reduction. Hyperlink regression reuses
-  audit label-to-URI expectations from the baseline plus --expected-link;
-  swapped destinations with the same URI multiset fail. Empty or duplicate
-  labels can still yield ambiguous-label warnings rather than a unique match.
+  coverage is absent from the issue reduction. The gate compares counts of each
+  (normalized label, exact URI) pair, including blank labels. Subtraction
+  retains only positive deficits, so self-comparison always has zero missing
+  pairs. Exchanging targets between distinct labels changes the pair counts.
+  Identical labels cannot distinguish a positional swap. An explicit pair
+  requires at least one copy. A bare URI checks presence regardless of label.
+* TeX failure hints come from a fixed vocabulary. Unknown diagnostics return
+  a generic message because raw compiler lines can contain personal data.
 
 ## Regression map
 

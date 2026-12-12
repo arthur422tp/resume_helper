@@ -131,15 +131,23 @@ def _phrase(text):
 
 
 def has_phrase(text, term):
-    """Exact phrase check: ASCII edges keep word boundaries; CJK allows adjacency."""
-    value = _phrase(term)
-    if not value:
-        raise ValueError("expected terms must not be empty")
-    left = r"(?<![A-Za-z0-9_])" if value[0].isascii() and (
-        value[0].isalnum() or value[0] == "_") else ""
-    right = r"(?![A-Za-z0-9_])" if value[-1].isascii() and (
-        value[-1].isalnum() or value[-1] == "_") else ""
-    return bool(re.compile(left + re.escape(value) + right).search(_phrase(text)))
+    return bool(audit_pdf.phrase_pattern(_phrase(term)).search(_phrase(text)))
+
+
+def link_counts(path):
+    records = audit_pdf.inspect_links(path, include_links=True)["records"]
+    return Counter((audit_pdf.normalize(r["label"]), r["target"])
+                   for r in records if r["target"])
+
+
+def parse_expected_link(value):
+    # A bare URI may contain query parameters with equals signs.
+    if audit_pdf.inspect_uri(value) is None:
+        return value
+    label, sep, uri = value.partition("=")
+    if not sep or not label.strip() or audit_pdf.inspect_uri(uri):
+        raise ValueError("expected-link must be URI or LABEL=URI")
+    return label, uri
 
 
 def validate(pdf, baseline, expected_text, *, expected_terms=(), expected_links=()):
@@ -158,15 +166,19 @@ def validate(pdf, baseline, expected_text, *, expected_terms=(), expected_links=
     missing_terms = 0
     for term in expected_terms:
         missing_terms += not all(has_phrase(t, term) for t in texts)
-    # Label-to-URI checks reuse audit_pdf; URI bag retention alone can miss swaps.
-    base_records = audit_pdf.inspect_links(baseline, include_links=True)["records"]
-    link_expectations = [(r["label"], r["target"]) for r in base_records if r.get("target")]
-    link_expectations.extend(expected_links)
-    link_codes = {"expected_link_label_missing", "expected_link_label_ambiguous",
-                  "expected_link_target_mismatch"}
-    missing_links = sum(
-        1 for issue in audit_pdf.inspect_links(pdf, link_expectations)["issues"]
-        if issue["code"] in link_codes)
+    actual = link_counts(pdf)
+    required = actual.copy() if pdf == baseline else link_counts(baseline)
+    required_uris = set()
+    for expected in expected_links:
+        if isinstance(expected, str):
+            expected = parse_expected_link(expected)
+        if isinstance(expected, str):
+            required_uris.add(expected)
+        else:
+            label, uri = expected
+            required.setdefault((audit_pdf.normalize(label), uri), 1)
+    missing_links = sum((required - actual).values())
+    missing_links += len(required_uris.difference(uris, old_uris))
     geo = visual_qa.inspect(pdf)
     checks = {
         "pymupdf_fidelity": primary,
@@ -205,20 +217,14 @@ def main(argv=None):
                         help="UTF-8 plain text of intended final visible content")
     parser.add_argument("--expected-term", action="append", default=[])
     parser.add_argument("--expected-link", action="append", default=[],
-                        metavar="LABEL=URI",
-                        help="required label-to-URI association (offline)")
+                        metavar="[LABEL=]URI",
+                        help="required URI or label-to-URI association (offline)")
     args = parser.parse_args(argv)
     try:
-        expected_links = []
-        for pair in args.expected_link:
-            label, sep, uri = pair.partition("=")
-            if not sep or not label.strip() or audit_pdf.inspect_uri(uri):
-                raise ValueError("expected-link must be LABEL=valid http(s) or mailto URI")
-            expected_links.append((label, uri))
         result = validate(args.pdf, args.baseline,
                           Path(args.expected_text).read_text(encoding="utf-8"),
                           expected_terms=args.expected_term,
-                          expected_links=expected_links)
+                          expected_links=args.expected_link)
     except Exception as exc:
         print(json.dumps({"status": "NOT RUN", "error": type(exc).__name__,
                           "submission_ready": False}))

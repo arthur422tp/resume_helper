@@ -17,24 +17,21 @@ ENGINES = ("xelatex", "lualatex", "pdflatex")
 
 
 def compile_error_hint(output):
-    """Return a short TeX failure hint without dumping candidate content."""
-    hints = []
-    for raw in output.splitlines():
-        line = raw.strip()
-        if not line:
+    """Only return fixed diagnostics. TeX messages can include resume text."""
+    for line in output.splitlines():
+        error = re.match(r"^(?:!|.+:\d+:)\s*(.*)", line.strip())
+        if not error:
             continue
-        if line.startswith("!"):
-            text = line.lstrip("! ").strip()
-        elif re.match(r"^.+:\d+:\s+\S", line):
-            text = line.split(":", 2)[-1].strip()
-        else:
-            continue
-        text = re.sub(r"(?:/[^/\s:]+)+/", "", text)
-        text = re.sub(r"\S+@\S+", "[redacted]", text)
-        hints.append(text[:120])
-        if len(hints) >= 2:
-            break
-    return "; ".join(dict.fromkeys(hints)) or "inspect locally using the approved toolchain"
+        message = error.group(1)
+        for known in ("Undefined control sequence", "Missing $ inserted",
+                      "Extra alignment tab", "Runaway argument", "Emergency stop"):
+            if message.startswith(known):
+                return known
+        if message.startswith("LaTeX Error: File") and "not found" in message:
+            return "Missing LaTeX file or package"
+        if message.startswith("Package fontspec Error"):
+            return "Font configuration error"
+    return "inspect locally using the approved toolchain"
 
 
 def render_latex_resume(source, output_pdf, *, engine, trusted_source=False,
