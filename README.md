@@ -4,7 +4,30 @@
 
 Should you send your current resume or tailor it for this job? Resume Helper gives your AI agent a way to compare a job posting with your experience, explain what matters, and prepare a separate PDF when a few edits would help.
 
-[Install](#install) · [Try it](#try) · [Connect your job search](#jobs) · [PDF help](#pdf) · [Developer tools](#tools)
+[Install](#install) · [Ongoing job search](#jobs) · [One job](#try) · [PDF help](#pdf) · [Developer tools](#tools)
+
+<a id="jobs"></a>
+## Let your personal assistant prepare resumes as it finds jobs
+
+I already have GPT Dot scanning for openings that match my preferences. I use Resume Helper so that when a new match comes in, I can review the posting and the resume I’d send together.
+
+If you use GPT Dot, Muse, or another personal assistant, start with **the job search you already run**. Your assistant handles monitoring and notifications. To use this workflow, it needs access to the full postings, your private resume files and the [complete Resume Helper skill](#install). PDF generation also requires a workspace that can run the [PDF tools](#pdf).
+
+**Add this to your existing job search instructions**
+
+> Keep monitoring jobs using my current sources, schedule and preferences. For each new match, read the full job description and run Resume Helper’s `prepare-resume-for-job` against my master resume.
+>
+> If the original fits, tell me to use it. When a small edit would help, you may prepare a separate copy for that role. Start from my master every time. Use only experience I’ve confirmed. If you can’t read the posting or need a fact from me, tell me exactly what’s missing.
+>
+> Include the company, role, link, fit assessment and resume recommendation in the same notification. For a tailored version, include the changes, edited source, PDF and check results when available. Flag any blocked steps. Leave the application to me.
+
+**What a notification could look like** · [Fictional posting](examples/synthetic/tailor-recommended/job-description.md)
+
+> **Adventure Works ML · Inference Platform Engineer** — Tailored copy recommended.
+>
+> This role emphasizes production reliability. I’d move your FastAPI on-call work, latency budgets and release checks into the first bullet. Your resume already supports these claims. Did you also operate a model inference endpoint, or only the document search API?
+
+[Agent setup](docs/AGENT_INTEGRATION.md) · [Sample decisions](examples/synthetic/README.md) · [Optional career profile](templates/candidate-profile.template.md) · [Evidence ledger](templates/evidence-ledger.template.md)
 
 <a id="try"></a>
 ## Try it with one job
@@ -33,17 +56,6 @@ The candidate can substantiate API operations. Experience serving ML models stil
 **Ready to create the PDF?**
 
 > Apply the approved edits to a copy of my master resume. Use my original LaTeX project if attached, otherwise use the bundled template. Compile and check the PDF. Return the edited source, the PDF if available, a short change log and anything I should review. Leave submission to me.
-
-<a id="jobs"></a>
-## Connect your job search
-
-If your agent already searches for openings, add this to its instructions or scheduled task. Give it access to your master PDF and job preferences once in that workspace.
-
-> For each matching job you find, open the full posting and use Resume Helper to compare it with my master resume. Return the job link and your reasoning. Reuse the original when it fits. When small changes would help, you may create a separate copy for that job using only verified facts. Start from the master each time. Ask me about important gaps. Return the source, checked PDF when available, and changes for my review. Do not submit applications.
-
-Your agent handles search, scheduling and access to files. Resume Helper supplies the review instructions, templates and PDF checks. It uses your agent’s model and requires no separate API key or server.
-
-[Agent setup](docs/AGENT_INTEGRATION.md) · [Sample decisions](examples/synthetic/README.md) · [Optional career profile](templates/candidate-profile.template.md) · [Evidence ledger](templates/evidence-ledger.template.md)
 
 <a id="install"></a>
 ## Install
