@@ -245,8 +245,9 @@ python skills/resume-audit/scripts/visual_qa.py ./jobs/example/resume.pdf
 ~~~bash
 python -m pip install -r requirements.txt
 python -m unittest discover -s tests -v
+python benchmarks/pdf.py
 ~~~
 
-CI 使用 Python 3.10 與 3.12 及合成測試資料；實際 XeLaTeX Smoke Test 需要已安裝編譯器。貢獻與分發請參考 [Publishing](docs/PUBLISHING.md)、[產品方向](docs/PRODUCT_DIRECTION.zh-TW.md)、[隱私](PRIVACY.md) 及 [Releases](https://github.com/arthur422tp/resume_helper/releases)。
+CI 使用 Python 3.10 與 3.12 及合成測試資料；完整測試需要 XeLaTeX 和 Poppler pdftotext。貢獻與分發請參考 [Publishing](docs/PUBLISHING.md)、[產品方向](docs/PRODUCT_DIRECTION.zh-TW.md)、[隱私](PRIVACY.md) 及 [Releases](https://github.com/arthur422tp/resume_helper/releases)。
 
 Resume Helper 採 **AGPL-3.0-only** 授權。PyMuPDF 授權及改編自 MIT 的 LaTeX 模板詳見 [LICENSE](LICENSE) 與 [第三方授權聲明](THIRD_PARTY_NOTICES.md)。依賴與字型須另外安裝。

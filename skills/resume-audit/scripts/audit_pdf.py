@@ -16,24 +16,23 @@ def normalize(text):
     return " ".join(unicodedata.normalize("NFKC", text).casefold().split())
 
 
-def has_term(text, term):
+def _term_pattern(term):
     term = normalize(term)
     if not term:
         raise ValueError("terms must not be empty")
-    return bool(re.search(r"(?<!\w)" + re.escape(term) + r"(?!\w)", normalize(text)))
+    return re.compile(r"(?<!\w)" + re.escape(term) + r"(?!\w)")
+
+
+def has_term(text, term):
+    return bool(_term_pattern(term).search(normalize(text)))
 
 
 def inspect_text(text):
-    issues = []
-    for label, pred in [
-        ("replacement_character", lambda c: c == "\ufffd"),
-        ("private_use_character", lambda c: unicodedata.category(c) == "Co"),
-        ("unexpected_control_character", lambda c: unicodedata.category(c) == "Cc" and c not in "\n\r\t\f"),
-    ]:
-        count = sum(pred(c) for c in text)
-        if count:
-            issues.append({"code": label, "severity": "WARN", "count": count})
-    return issues
+    categories = Counter(map(unicodedata.category, text))
+    counts = {"replacement_character": text.count("\ufffd"),
+              "private_use_character": categories["Co"],
+              "unexpected_control_character": categories["Cc"] - sum(text.count(c) for c in "\n\r\t\f")}
+    return [{"code": code, "severity": "WARN", "count": n} for code, n in counts.items() if n]
 
 
 def compare_text(a, b):
@@ -41,20 +40,17 @@ def compare_text(a, b):
     a, b = normalize(a).split(), normalize(b).split()
     if a == b:
         return None
-    if Counter(a) != Counter(b):
-        lost, added = Counter(a) - Counter(b), Counter(b) - Counter(a)
+    left, right = Counter(a), Counter(b)
+    if left != right:
+        lost, added = left - right, right - left
         return {"code": "token_content_difference", "severity": "WARN",
                 "missing_token_count": sum(lost.values()),
                 "added_token_count": sum(added.values())}
-    start = 0
-    while start < len(a) and a[start] == b[start]:
-        start += 1
-    end = len(a)
-    while end > start and a[end - 1] == b[end - 1]:
-        end -= 1
-    return {"code": "local_token_reorder" if end - start <= 8 else "broad_token_reorder",
-            "severity": "INFO" if end - start <= 8 else "WARN",
-            "changed_span_tokens": end - start}
+    changed = [i for i, (x, y) in enumerate(zip(a, b)) if x != y]
+    span = changed[-1] - changed[0] + 1
+    return {"code": "local_token_reorder" if span <= 8 else "broad_token_reorder",
+            "severity": "INFO" if span <= 8 else "WARN",
+            "changed_span_tokens": span}
 
 
 def inspect_uri(uri):
@@ -133,8 +129,9 @@ def extract(path):
         if not doc.is_pdf or doc.needs_pass or not len(doc):
             raise ValueError("not a readable, nonempty, unencrypted PDF")
         for i, page in enumerate(doc, 1):
-            raw = page.get_text("text", sort=False)
-            sorted_text = page.get_text("text", sort=True)
+            tp = page.get_textpage(flags=pymupdf.TEXTFLAGS_TEXT)
+            raw = page.get_text("text", textpage=tp)
+            sorted_text = page.get_text("text", sort=True, textpage=tp)
             issues = inspect_text(raw)
             if not raw.strip():
                 issues.append({"code": "no_extractable_text", "severity": "WARN"})
@@ -172,11 +169,15 @@ def check(path, terms=(), include_text=False, *, target_terms=(),
     if independent["status"] == "RUN":
         engines["poppler_layout"] = independent["text"]
 
-    def coverage(requested):
-        return [{"term": term, "found": {name: has_term(text, term)
-                 for name, text in engines.items()}} for term in requested]
+    normalized = {name: normalize(text) for name, text in engines.items()}
 
-    expected = coverage(terms)
+    def coverage(requested):
+        for term in requested:
+            pattern = _term_pattern(term)
+            yield {"term": term, "found": {name: bool(pattern.search(text))
+                                           for name, text in normalized.items()}}
+
+    expected = list(coverage(terms))
     targets = coverage(target_terms)
     issues = [dict(issue, page=p["page"]) for p in pages for issue in p["issues"]]
     for item in expected:

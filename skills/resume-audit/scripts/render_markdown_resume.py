@@ -15,10 +15,13 @@ def prepare_authoring_copy(source, destination):
         raise ValueError("authoring source does not exist")
     if source.resolve() == destination.resolve():
         raise ValueError("refusing to overwrite the master authoring source")
-    if destination.exists():
+    if os.path.lexists(destination):
         raise ValueError("destination already exists; choose a new job-specific path")
     destination.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(source, destination)
+    with tempfile.TemporaryDirectory(dir=destination.parent) as work:
+        copy = Path(work) / "copy"
+        shutil.copy2(source, copy)
+        os.link(copy, destination)
     return str(destination)
 
 
@@ -82,72 +85,46 @@ def render_markdown_resume(source, output_pdf, *, margin=54, fontsize=10.5,
         fontname, fontfile, font_label = "helv", None, "helv"
 
     output_pdf.parent.mkdir(parents=True, exist_ok=True)
-    temp_path = None
-    page_count = 0
-    try:
+    with tempfile.TemporaryDirectory(dir=output_pdf.parent) as work:
+        temp_path = Path(work) / "resume.pdf"
         with pymupdf.open() as doc:
-            page = doc.new_page(width=595.276, height=841.89)
-            page.insert_font(fontname=fontname, fontfile=fontfile)
-            page_count = 1
-            width, bottom = page.rect.width, page.rect.height - margin
-            y = margin
-
             def new_page():
-                nonlocal page, y, page_count
                 page = doc.new_page(width=595.276, height=841.89)
                 page.insert_font(fontname=fontname, fontfile=fontfile)
-                page_count += 1
-                y = margin
+                return page, margin
 
+            page, y = new_page()
+            width, bottom = page.rect.width, page.rect.height - margin
+            headings = {1: (19, 6, 5), 2: (14.5, 5, 4), 3: (12, 4, 3)}
             for kind, level, content in _blocks(text):
                 if kind == "heading":
-                    if level == 1:
-                        size, before, after = 19, 6, 5
-                    elif level == 2:
-                        size, before, after = 14.5, 5, 4
-                    elif level == 3:
-                        size, before, after = 12, 4, 3
-                    else:
-                        size, before, after = 11, 3, 3
+                    size, before, after = headings.get(level, (11, 3, 3))
                 else:
-                    size, before, after = fontsize, 0, (fontsize * .25 if kind in {"bullet", "numbered"} else fontsize * .4)
+                    size, before = fontsize, 0
+                    after = fontsize * (.25 if kind in {"bullet", "numbered"} else .4)
                 y += before
                 if y + size * 1.5 >= bottom:
-                    new_page()
-                rect = pymupdf.Rect(margin, y, width - margin, bottom)
-                spare = page.insert_textbox(
-                    rect, content, fontsize=size, fontname=fontname,
-                    fontfile=fontfile, lineheight=leading,
-                    align=pymupdf.TEXT_ALIGN_LEFT,
-                )
-                if spare < 0:
-                    new_page()
+                    page, y = new_page()
+                for attempt in range(2):
+                    if attempt:
+                        page, y = new_page()
                     rect = pymupdf.Rect(margin, y, width - margin, bottom)
                     spare = page.insert_textbox(
                         rect, content, fontsize=size, fontname=fontname,
                         fontfile=fontfile, lineheight=leading,
                         align=pymupdf.TEXT_ALIGN_LEFT,
                     )
-                    if spare < 0:
-                        raise ValueError("a single Markdown block exceeds one page; split it into shorter paragraphs or bullets")
+                    if spare >= 0:
+                        break
+                else:
+                    raise ValueError("a single Markdown block exceeds one page; split it into shorter paragraphs or bullets")
                 y += rect.height - spare + after + 7
 
-            with tempfile.NamedTemporaryFile(
-                suffix=".pdf", prefix=".resume-helper-", dir=output_pdf.parent,
-                delete=False
-            ) as handle:
-                temp_path = Path(handle.name)
+            page_count = len(doc)
+            temp_path.touch(mode=0o600)
             doc.save(temp_path, garbage=4, deflate=True)
 
-        if overwrite:
-            os.replace(temp_path, output_pdf)
-        else:
-            os.link(temp_path, output_pdf)
-            temp_path.unlink()
-        temp_path = None
-    finally:
-        if temp_path and temp_path.exists():
-            temp_path.unlink()
+        (os.replace if overwrite else os.link)(temp_path, output_pdf)
 
     return {
         "schema_version": "0.2.0-render-md",

@@ -2,7 +2,7 @@ import importlib.util
 from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import patch
+import os
 
 import pymupdf
 
@@ -43,17 +43,15 @@ class AuditTests(unittest.TestCase):
 
     def test_pdf_and_privacy(self):
         path = self.pdf("resume.pdf", "Python LangGraph")
-        with patch.object(audit, "poppler", return_value={"status": "NOT RUN"}):
-            report = audit.check(path, ["Python", "RAG"])
-            self.assertEqual(report["status"], "WARN")
-            self.assertTrue(report["term_coverage"][0]["found"]["pymupdf_raw"])
-            self.assertFalse(report["term_coverage"][1]["found"]["pymupdf_raw"])
-            self.assertNotIn("extracted_pages", report)
-            self.assertIn("extracted_pages", audit.check(path, [], True))
+        report = audit.check(path, ["Python", "RAG"])
+        self.assertEqual(report["status"], "WARN")
+        self.assertTrue(report["term_coverage"][0]["found"]["pymupdf_raw"])
+        self.assertFalse(report["term_coverage"][1]["found"]["pymupdf_raw"])
+        self.assertNotIn("extracted_pages", report)
+        self.assertIn("extracted_pages", audit.check(path, [], True))
 
     def test_empty_page(self):
-        with patch.object(audit, "poppler", return_value={"status": "NOT RUN"}):
-            report = audit.check(self.pdf("empty.pdf"), [])
+        report = audit.check(self.pdf("empty.pdf"), [])
         self.assertIn("no_extractable_text", {x["code"] for x in report["issues"]})
 
     def test_diff(self):
@@ -68,8 +66,10 @@ class AuditTests(unittest.TestCase):
             audit.extract(self.root / "missing.pdf")
 
     def test_poppler_unavailable(self):
-        with patch.object(audit.shutil, "which", return_value=None):
-            self.assertEqual(audit.poppler("unused.pdf")["status"], "NOT RUN")
+        path = self.pdf("resume.pdf", "Python")
+        self.addCleanup(os.environ.__setitem__, "PATH", os.environ["PATH"])
+        os.environ["PATH"] = str(self.root)
+        self.assertEqual(audit.poppler(path), {"status": "NOT RUN", "reason": "pdftotext unavailable"})
 
 
     def test_reorder_classification(self):
@@ -83,15 +83,13 @@ class AuditTests(unittest.TestCase):
 
     def test_target_terms_do_not_warn(self):
         path = self.pdf("resume.pdf", "Python LangGraph")
-        with patch.object(audit, "poppler", return_value={"status": "NOT RUN"}):
-            report = audit.check(path, ["Python"], target_terms=["RAG", "Python"])
+        report = audit.check(path, ["Python"], target_terms=["RAG", "Python"])
         self.assertEqual(report["status"], "PASS")
         self.assertEqual([t["status"] for t in report["target_term_coverage"]], ["ABSENT", "PRESENT"])
         self.assertEqual(report["issues"], [])
 
     def test_expected_term_missing(self):
-        with patch.object(audit, "poppler", return_value={"status": "NOT RUN"}):
-            report = audit.check(self.pdf("merged.pdf", "AIEngineer"), ["AI Engineer"])
+        report = audit.check(self.pdf("merged.pdf", "AIEngineer"), ["AI Engineer"])
         self.assertEqual(report["status"], "WARN")
         self.assertIn("expected_visible_term_missing", {i["code"] for i in report["issues"]})
 
