@@ -124,6 +124,8 @@ cp -R skills/resume-audit "$HOME/.claude/skills/"
 <a id="pdf"></a>
 ## PDF 常見問題
 
+**原本的粗體會保留嗎？** 附上 LaTeX 原始檔後，Agent 會沿用你原有的強調方式。微調時，同一句經歷投後端職缺可以突出 **FastAPI**，投測試職缺則可以突出**回歸測試**。如果想固定所有強調位置，直接說「請完全保留原本的粗體與斜體」。[查看 LaTeX 範例](skills/resume-audit/references/inline-emphasis.md)
+
 **只有 PDF，能保留原版型嗎？** 健檢、職缺比對和沿用原版只需要 PDF。想保留原版型，請附上完整的 LaTeX 專案、字型和圖片，並告訴 Agent 主檔名稱及編譯器。只有 PDF 時，產生新版會使用[內建 A4 模板](skills/resume-audit/assets/latex/default.tex)，版面會改變。
 
 **為什麼只拿到 .tex 檔？** 編譯器、套件或字型可能有缺漏。Agent 會在授權範圍內嘗試安裝並試編譯。若環境受限，請查看回報的原因，保留已修改的原始檔，等環境就緒後再編譯。單純健檢免裝 TeX。

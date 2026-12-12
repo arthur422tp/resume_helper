@@ -8,7 +8,7 @@ description: >-
   matching a JD, deciding REUSE_EXISTING vs TAILOR_RECOMMENDED, or reviewing
   resume quality. For authorized PDF generation, use the selected LaTeX source;
   check and install missing TeX compiler, packages and fonts when authorized,
-  then verify compilation. Never substitute a different renderer. Also applies to 履歷審查、ATS 檢查、履歷版本比較與職缺匹配.
+  then verify compilation. Preserve inline emphasis and tailor highlights to the role. Never substitute a different renderer. Also applies to 履歷審查、ATS 檢查、履歷版本比較與職缺匹配.
 compatibility: Python 3.10+ and PyMuPDF for scripted PDF checks; optional Poppler pdftotext. Default PDF generation requires XeLaTeX and template fonts; authorized dependency setup may be needed. Source-only delivery if setup is blocked.
 metadata:
   version: "0.3.0"
@@ -35,6 +35,8 @@ For an authorized new resume, follow this path before generating any PDF. Render
 4. DEFAULT_LATEX: otherwise read and copy **assets/latex/default.tex**, relative to this installed SKILL.md, to a private job-specific path. Fill the editable region with verified candidate facts; replace all fictional examples. Run scripts/check_template_lock.py against the pristine template and inspect the content diff. Use XeLaTeX through scripts/render_latex_resume.py. This is the required default, not an optional suggestion. Disclose the layout choice; if the user specifically requires a different original layout or declines the default, request their source or explicit layout-change approval.
 5. For either LaTeX route, follow [TeX environment setup](references/tex-environment.md) before declaring compilation unavailable. Check the selected engine, required packages and exact fonts in the actual execution environment. If missing, install dependencies using the host's supported package manager when already authorized; otherwise request the necessary approval. Recheck and smoke-test the toolchain after installation, then compile the edited source. Never stop merely because the first PATH check fails.
 6. Prepare the edited .tex even if setup is blocked. If installation is denied, impossible, fails, or no trusted execution environment exists, report BLOCKED / PDF production NOT RUN with the actual blocker and deliver the edited source/project (or an actionable patch if source preparation is blocked). An attempted document compilation that fails is FAILED / PDF production FAIL. Keep the original PDF unchanged.
+
+For either LaTeX route, read [Inline emphasis](references/inline-emphasis.md) before editing. Preserve the candidate’s existing highlights. When tailoring is authorized, choose short, supported phrases that matter to this job using the source’s own formatting commands. Check the rendered result and report changed highlights.
 
 **Never use render_markdown_resume.py, HTML-to-PDF, PyMuPDF text placement, or a substitute renderer to generate a final resume on either LaTeX route.** Markdown is for analysis or explicitly requested draft previews only. No automatic font substitution or template redesign. No dependency installation without authorization; existing host-approved installation permissions suffice.
 
