@@ -14,6 +14,7 @@ import subprocess
 import unicodedata
 
 import pymupdf
+import audit_pdf
 import visual_qa
 
 
@@ -125,6 +126,22 @@ def independent(path):
         return None, "FAIL", "independent extraction failed"
 
 
+def _phrase(text):
+    return " ".join(unicodedata.normalize("NFKC", text).split())
+
+
+def has_phrase(text, term):
+    """Exact phrase check: ASCII edges keep word boundaries; CJK allows adjacency."""
+    value = _phrase(term)
+    if not value:
+        raise ValueError("expected terms must not be empty")
+    left = r"(?<![A-Za-z0-9_])" if value[0].isascii() and (
+        value[0].isalnum() or value[0] == "_") else ""
+    right = r"(?![A-Za-z0-9_])" if value[-1].isascii() and (
+        value[-1].isalnum() or value[-1] == "_") else ""
+    return bool(re.compile(left + re.escape(value) + right).search(_phrase(text)))
+
+
 def validate(pdf, baseline, expected_text, *, expected_terms=(), expected_links=()):
     current = snapshot(pdf)
     text, uris, sizes, fonts, unembedded = current
@@ -137,19 +154,19 @@ def validate(pdf, baseline, expected_text, *, expected_terms=(), expected_links=
     if reason:
         secondary["note"] = reason
     # Required terms are visible candidate-approved phrases; never JD target terms.
-    # Preserve word boundaries in this separate exact phrase check.
-    def phrase(s):
-        return " ".join(unicodedata.normalize("NFKC", s).split())
-    texts = [phrase(text)] + ([phrase(pop)] if pop is not None else [])
+    texts = [text] + ([pop] if pop is not None else [])
     missing_terms = 0
     for term in expected_terms:
-        value = phrase(term)
-        if not value:
-            raise ValueError("expected terms must not be empty")
-        pattern = re.compile(r"(?<!\w)" + re.escape(value) + r"(?!\w)")
-        missing_terms += not all(pattern.search(t) for t in texts)
-    missing_links = sum((old_uris - uris).values())
-    missing_links += sum(uri not in uris for uri in expected_links)
+        missing_terms += not all(has_phrase(t, term) for t in texts)
+    # Label-to-URI checks reuse audit_pdf; URI bag retention alone can miss swaps.
+    base_records = audit_pdf.inspect_links(baseline, include_links=True)["records"]
+    link_expectations = [(r["label"], r["target"]) for r in base_records if r.get("target")]
+    link_expectations.extend(expected_links)
+    link_codes = {"expected_link_label_missing", "expected_link_label_ambiguous",
+                  "expected_link_target_mismatch"}
+    missing_links = sum(
+        1 for issue in audit_pdf.inspect_links(pdf, link_expectations)["issues"]
+        if issue["code"] in link_codes)
     geo = visual_qa.inspect(pdf)
     checks = {
         "pymupdf_fidelity": primary,
@@ -188,13 +205,20 @@ def main(argv=None):
                         help="UTF-8 plain text of intended final visible content")
     parser.add_argument("--expected-term", action="append", default=[])
     parser.add_argument("--expected-link", action="append", default=[],
-                        help="required URI (offline)")
+                        metavar="LABEL=URI",
+                        help="required label-to-URI association (offline)")
     args = parser.parse_args(argv)
     try:
+        expected_links = []
+        for pair in args.expected_link:
+            label, sep, uri = pair.partition("=")
+            if not sep or not label.strip() or audit_pdf.inspect_uri(uri):
+                raise ValueError("expected-link must be LABEL=valid http(s) or mailto URI")
+            expected_links.append((label, uri))
         result = validate(args.pdf, args.baseline,
                           Path(args.expected_text).read_text(encoding="utf-8"),
                           expected_terms=args.expected_term,
-                          expected_links=args.expected_link)
+                          expected_links=expected_links)
     except Exception as exc:
         print(json.dumps({"status": "NOT RUN", "error": type(exc).__name__,
                           "submission_ready": False}))

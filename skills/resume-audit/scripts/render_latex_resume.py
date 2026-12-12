@@ -7,12 +7,34 @@ import argparse
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
 
 ENGINES = ("xelatex", "lualatex", "pdflatex")
+
+
+def compile_error_hint(output):
+    """Return a short TeX failure hint without dumping candidate content."""
+    hints = []
+    for raw in output.splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        if line.startswith("!"):
+            text = line.lstrip("! ").strip()
+        elif re.match(r"^.+:\d+:\s+\S", line):
+            text = line.split(":", 2)[-1].strip()
+        else:
+            continue
+        text = re.sub(r"(?:/[^/\s:]+)+/", "", text)
+        text = re.sub(r"\S+@\S+", "[redacted]", text)
+        hints.append(text[:120])
+        if len(hints) >= 2:
+            break
+    return "; ".join(dict.fromkeys(hints)) or "inspect locally using the approved toolchain"
 
 
 def render_latex_resume(source, output_pdf, *, engine, trusted_source=False,
@@ -41,11 +63,12 @@ def render_latex_resume(source, output_pdf, *, engine, trusted_source=False,
                "-halt-on-error", "-file-line-error", "-output-directory=" + work,
                "./" + source.name]
         for _ in range(2):
-            run = subprocess.run(cmd, cwd=source.parent, stdout=subprocess.DEVNULL,
-                                 stderr=subprocess.DEVNULL, timeout=timeout, check=False)
+            run = subprocess.run(cmd, cwd=source.parent, capture_output=True,
+                                 timeout=timeout, check=False)
             if run.returncode != 0:
-                raise RuntimeError(f"{engine} compilation failed (exit {run.returncode}); "
-                                   "inspect locally using the approved toolchain")
+                combined = b"".join(filter(None, (run.stdout, run.stderr)))
+                hint = compile_error_hint(combined.decode("utf-8", "replace"))
+                raise RuntimeError(f"{engine} compilation failed (exit {run.returncode}); {hint}")
         built = Path(work) / (source.stem + ".pdf")
         with pymupdf.open(built) as doc:
             if not doc.is_pdf or doc.needs_pass or not len(doc):

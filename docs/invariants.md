@@ -41,10 +41,10 @@ because both operations delete individual characters after NFKC.
   in “AI Engineer” is invisible to the score. Changing the last of 100 identical
   characters still passes. Changing the second of 50 identical characters can
   yield recall 0.98 and ordered match 0.96 because of tie breaking.
-* The phrase check uses case-sensitive NFKC, folded spaces and Unicode word
-  boundaries. Previously Engine matched Engineer. A short phrase adjacent to
-  other Chinese word characters can now require a longer explicit phrase.
-  This check does not implement linguistic segmentation.
+* The phrase check uses case-sensitive NFKC and folded spaces. ASCII term edges
+  keep ASCII word boundaries so Engine does not match Engineer. CJK term edges
+  omit those boundaries so mixed-script adjacency can match. This check does
+  not implement linguistic segmentation.
 
 ## Other contracts
 
@@ -63,8 +63,10 @@ because both operations delete individual characters after NFKC.
 * Gate: FAIL takes precedence. Any remaining non-PASS required check yields
   WARN. Missing Poppler therefore cannot give gate PASS. The return literal
   fixes submission_ready to false even when the gate passes. Audit target
-  coverage is absent from the issue reduction. URI count retention cannot
-  prove that labels point to the correct targets, e.g. two swapped URLs.
+  coverage is absent from the issue reduction. Hyperlink regression reuses
+  audit label-to-URI expectations from the baseline plus --expected-link;
+  swapped destinations with the same URI multiset fail. Empty or duplicate
+  labels can still yield ambiguous-label warnings rather than a unique match.
 
 ## Regression map
 
@@ -78,7 +80,7 @@ Run python -m unittest discover -s tests -v. See tests/test_properties.py.
 | f317f75, 0dfd279 | Approval, unavailable engines, compilation failure, parser loss, link and gate regressions |
 | cf44b83 | Protected bytes vs editable bytes and malformed marker sequences |
 | 8ae5a75, d86e2fe | Route and setup instructions, missing engines and failed compilation |
-| This branch | Dangling links, whole phrases, normalization, reference block lists and threshold cases |
+| This branch | CJK/mixed phrase edges, label-to-URI gate checks, concise TeX hints, expected-term guidance |
 
 The route assertions test written instructions only. They cannot establish how an
 external agent chooses a tool or installs packages. CI dependency installation
