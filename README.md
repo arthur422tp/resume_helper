@@ -124,6 +124,8 @@ For a project-only installation, use the equivalent skill directory in your priv
 <a id="pdf"></a>
 ## PDF questions
 
+**Can the agent keep my bold text?** Yes. Include your LaTeX source to preserve existing highlights. During tailoring, the agent can emphasize a short phrase relevant to the role using your existing style. For example, the same bullet might highlight **FastAPI** for a backend role or **regression tests** for a quality role. To keep every highlight fixed, say “Keep my original emphasis exactly.” [See the LaTeX examples](skills/resume-audit/references/inline-emphasis.md)
+
 **Can I keep my layout if I only have a PDF?** A PDF is enough for review, matching and reuse. To keep your layout when editing, include the complete LaTeX project, fonts and images, and name the entry file and compiler. With only a PDF, a new version uses the [bundled A4 template](skills/resume-audit/assets/latex/default.tex), which changes the layout.
 
 **Why did I only get a .tex file?** The compiler, packages or fonts may be missing. The agent checks the environment, attempts authorized setup and tests compilation. If setup is blocked, keep the edited source and use the reported reason to resolve the issue before compiling again. Reviews work without TeX.
