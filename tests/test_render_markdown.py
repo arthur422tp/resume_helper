@@ -7,7 +7,7 @@ import unittest
 import pymupdf
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / "skills" / "resume-audit" / "scripts" / "render_markdown_resume.py"
+SCRIPT = ROOT / "legacy" / "render_markdown_resume.py"
 VISUAL = ROOT / "skills" / "resume-audit" / "scripts" / "visual_qa.py"
 
 

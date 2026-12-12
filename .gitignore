@@ -5,6 +5,7 @@ __pycache__/
 *.pdf
 *.docx
 *.tex
+!skills/resume-audit/assets/**/*.tex
 *.log
 .env
 private/

@@ -1,0 +1,74 @@
+name: Release
+on:
+  push:
+    branches: [main]
+    paths:
+      - releases/v*.md
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release (defaults to plugin.json)"
+        required: false
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: resume-helper-release
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install integration test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y poppler-utils texlive-xetex texlive-latex-recommended \
+            texlive-fonts-recommended texlive-plain-generic texlive-lang-chinese \
+            fonts-liberation fonts-noto-cjk lmodern
+      - run: python -m pip install -r requirements.txt
+      - run: python -m unittest discover -s tests -v
+  release:
+    if: github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve version and notes
+        id: meta
+        run: |
+          VERSION="${{ inputs.version }}"
+          if [ -z "$VERSION" ]; then
+            VERSION=$(python -c 'import json; print(json.load(open("plugin.json"))["version"])')
+          fi
+          NOTES="releases/v${VERSION}.md"
+          test -f "$NOTES"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "notes=$NOTES" >> "$GITHUB_OUTPUT"
+          echo "asset=resume-helper-${VERSION}.zip" >> "$GITHUB_OUTPUT"
+      - name: Create and validate allowlisted ZIP
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+          ASSET: ${{ steps.meta.outputs.asset }}
+        run: |
+          mkdir -p dist
+          git archive --format=zip --output="dist/$ASSET" HEAD plugin.json assets skills/resume-audit requirements.txt README.md PRIVACY.md LICENSE THIRD_PARTY_NOTICES.md
+          python -c 'import json,os,zipfile; z=zipfile.ZipFile("dist/"+os.environ["ASSET"]); assert z.testzip() is None; assert json.loads(z.read("plugin.json"))["version"]==os.environ["VERSION"]; assert "skills/resume-audit/SKILL.md" in z.namelist(); assert "LICENSE" in z.namelist(); assert "legacy/render_markdown_resume.py" not in z.namelist(); assert not any(p.lower().endswith((".pdf",".docx",".env")) for p in z.namelist())'
+          (cd dist && sha256sum "$ASSET" > SHA256SUMS)
+      - name: Publish versioned release (never replace an existing release)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          NOTES: ${{ steps.meta.outputs.notes }}
+          ASSET: ${{ steps.meta.outputs.asset }}
+        run: |
+          if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists; not modifying it."
+            exit 0
+          fi
+          gh release create "v$VERSION" "dist/$ASSET" dist/SHA256SUMS --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Resume Helper v$VERSION" --notes-file "$NOTES"

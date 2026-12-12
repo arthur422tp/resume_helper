@@ -11,7 +11,7 @@ description: >-
   then verify compilation. Preserve inline emphasis and tailor highlights to the role. Never substitute a different renderer. Also applies to 履歷審查、ATS 檢查、履歷版本比較與職缺匹配.
 compatibility: Python 3.10+ and PyMuPDF for scripted PDF checks; optional Poppler pdftotext. Default PDF generation requires XeLaTeX and template fonts; authorized dependency setup may be needed. Source-only delivery if setup is blocked.
 metadata:
-  version: "0.3.0"
+  version: "0.4.0"
 ---
 
 # Resume audit
@@ -38,7 +38,7 @@ For an authorized new resume, follow this path before generating any PDF. Render
 
 For either LaTeX route, read [Inline emphasis](references/inline-emphasis.md) before editing. Preserve the candidate’s existing highlights. When tailoring is authorized, choose short, supported phrases that matter to this job using the source’s own formatting commands. Check the rendered result and report changed highlights.
 
-**Never use render_markdown_resume.py, HTML-to-PDF, PyMuPDF text placement, or a substitute renderer to generate a final resume on either LaTeX route.** Markdown is for analysis or explicitly requested draft previews only. No automatic font substitution or template redesign. No dependency installation without authorization; existing host-approved installation permissions suffice.
+**Never use the legacy Markdown preview helper, HTML-to-PDF, PyMuPDF text placement, or a substitute renderer to generate a final resume on either LaTeX route.** The installed skill ships only the LaTeX route scripts. A repo-local `legacy/render_markdown_resume.py` may exist for explicit draft previews outside the skill package; it is not part of final resume production. No automatic font substitution or template redesign. No dependency installation without authorization; existing host-approved installation permissions suffice.
 
 Resolve paths relative to the installed skill directory containing this SKILL.md, not the working directory. Use absolute candidate file paths. Retain the actual edited source and execution result; report route, template/source path, edited source path, actual compiler command and status (NOT RUN if absent), template-lock/source-diff result, and PDF quality gate. Do not claim successful compilation without a real tool result. A PDF alone is insufficient evidence of the authoring route.
 

@@ -18,13 +18,14 @@ The last three commands require installed host CLIs. In the ChatGPT desktop app,
 
 ## Create an OpenAI submission ZIP
 
-The v0.3.0 release workflow runs tests and creates the allowlisted ZIP as a release asset. You can also build it manually from the tagged commit.
+The parameterized release workflow reads the version from `plugin.json` (or a workflow input), runs tests, and creates the allowlisted ZIP as a release asset when `releases/vX.Y.Z.md` is present. You can also build it manually from the tagged commit.
 
 The following command intentionally archives only tracked, explicitly selected package files from the current commit. It omits .git, marketplace catalogs, the Claude and compatibility manifests, tests, and untracked local resumes.
 
 ```bash
 mkdir -p dist
-git archive --format=zip --output=dist/resume-helper-0.3.0.zip HEAD \
+VERSION=$(python -c 'import json; print(json.load(open("plugin.json"))["version"])')
+git archive --format=zip --output=dist/resume-helper-$VERSION.zip HEAD \
   plugin.json assets skills/resume-audit requirements.txt README.md PRIVACY.md LICENSE THIRD_PARTY_NOTICES.md
 ```
 

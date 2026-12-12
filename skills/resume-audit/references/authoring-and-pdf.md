@@ -19,7 +19,7 @@ For LaTeX, first follow [TeX environment setup](tex-environment.md). Attempt aut
 | CUSTOM_LATEX | Original engine with the same helper, or original verified build workflow | Deliver project or patch; BLOCKED / NOT RUN |
 | CUSTOM_OTHER | User-selected source and its original verified toolchain | Deliver source or patch; BLOCKED / NOT RUN |
 
-Use trusted, reviewed sources in an isolated execution environment; the helper is not a sandbox. On compilation failure, deliver the edited source and report FAILED / FAIL. Never substitute another renderer or font. The legacy `render_markdown_resume.py` is only for explicitly requested draft previews, not final resume production. Its `prepare_authoring_copy` helper and `--force` option do not authorize fallback or master overwrite.
+Use trusted, reviewed sources in an isolated execution environment; the helper is not a sandbox. Compilation sets TeX `openin_any=p` and `openout_any=p` and refuses shell escape, but that does not make TeX safe against every file-access primitive. Prefer a host-isolated workspace. Atomic PDF publication uses hard links, so destination filesystems must support them (for example not exFAT). On compilation failure, deliver the edited source and report FAILED / FAIL. Never substitute another renderer or font. The repo-local `legacy/render_markdown_resume.py` is only for explicitly requested draft previews, not final resume production, and is not shipped inside the skill package. Its `prepare_authoring_copy` helper and `--force` option do not authorize fallback or master overwrite.
 
 ## Layout preservation and quality gate
 
@@ -31,4 +31,4 @@ On a genuinely compiled PDF, run `validate_generated_pdf.py`, `audit_pdf.py` and
 
 ## Handoff
 
-Include resume action, selected route, dependency checks and installation outcome, actual template/source path, edited source/project, compiler command and result (or NOT RUN), template-lock/source-diff result, PDF path only if genuinely generated, quality gate, geometry and visual statuses, changes and unresolved questions. Require human approval before submission.
+Include resume action, selected route, dependency checks and installation outcome, actual template/source path, edited source/project, compiler command and result (or NOT RUN), template-lock/source-diff result, PDF path only if genuinely generated, quality gate, geometry and visual statuses, changes and unresolved questions. When the employer uses an on-site form (for example 104, 1111, or CakeResume), end with a short field-mapping checklist so approved wording can be pasted into title, summary, experience and skills fields; keep that checklist in the agent handoff, not inside the PDF. Require human approval before submission.

@@ -1,7 +1,7 @@
 {
   "name": "resume-helper",
-  "version": "0.3.0",
-  "description": "Evidence-based resume auditing, PDF diagnostics, ATS compatibility checks, and job-description matching.",
+  "version": "0.4.0",
+  "description": "Evidence-based resume auditing, job matching, and light LaTeX tailoring for personal agents.",
   "author": {
     "name": "arthur422tp",
     "url": "https://github.com/arthur422tp"
@@ -13,7 +13,8 @@
     "ats",
     "pdf",
     "job-matching",
-    "agent-skills"
+    "agent-skills",
+    "latex"
   ],
   "license": "AGPL-3.0-only"
 }

@@ -102,7 +102,7 @@ See [Candidate data model](CANDIDATE_DATA_MODEL.md) and [Agent integration contr
 
 | Phase | Scope | Completion evidence |
 | --- | --- | --- |
-| Current: v0.3.0 | PDF diagnostics, evidence-based audit, JD matching, version diff and targeted revision guidance | Existing skill and tested PDF script |
+| Current: v0.4.0 | PDF diagnostics, evidence-based audit, JD matching, prepare-resume-for-job, default LaTeX smoke compile | Existing skill and tested PDF/LaTeX scripts |
 | Next (implemented on main; not yet separately released) | Agent workflow contract, candidate profile/evidence templates, and explicit reuse-vs-tailor decision | Documentation, synthetic examples and unit/contract tests; native-host invocation checks remain deferred |
 | Later (partially implemented on main) | Controlled Markdown authoring, PDF rendering, and deterministic PDF geometry checks | Renderer and geometry regression tests; visual page inspection and LaTeX/DOCX toolchains remain incomplete |
 | Future | Optional application-package handoff and deeper integrations | User-approved workflow tests; MCP/API only if justified by a concrete limitation |

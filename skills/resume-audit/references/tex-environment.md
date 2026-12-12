@@ -15,7 +15,7 @@ Read this reference only for an authorized LaTeX PDF generation task. Audit-only
 
 XeLaTeX, fontspec, xeCJK, geometry, tabularx, hyperref, xcolor, fancyhdr; Liberation Serif and Noto Sans CJK TC. Poppler pdftotext is useful for independent PDF extraction. No fonts or TeX binaries are bundled.
 
-On Debian/Ubuntu, typical distribution packages are texlive-xetex, texlive-latex-recommended, texlive-lang-chinese, fonts-liberation and fonts-noto-cjk, plus poppler-utils for independent extraction. Check package availability for the actual OS release. For an authorized Debian/Ubuntu environment with administrator access, an example is:
+On Debian/Ubuntu, typical distribution packages are texlive-xetex, texlive-latex-recommended, texlive-lang-chinese, fonts-liberation and fonts-noto-cjk, plus poppler-utils for independent extraction. CI installs the same set so `default.tex` can compile. Check package availability for the actual OS release. For an authorized Debian/Ubuntu environment with administrator access, an example is:
 
 ~~~bash
 sudo apt-get update
