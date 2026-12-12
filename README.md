@@ -194,7 +194,7 @@ python -m unittest discover -s tests -v
 python benchmarks/pdf.py
 ~~~
 
-CI tests Python 3.10 and 3.12 with synthetic fixtures; the full suite requires XeLaTeX and Poppler pdftotext. For contributions and distribution, see [Publishing](docs/PUBLISHING.md), [Product direction](docs/PRODUCT_DIRECTION.md), [Privacy](PRIVACY.md) and [Releases](https://github.com/arthur422tp/resume_helper/releases).
+CI tests Python 3.10 and 3.12 with synthetic fixtures. The full suite requires the [complete template toolchain](skills/resume-audit/references/tex-environment.md), including xeCJK, Liberation Serif, Noto Sans CJK TC and Poppler. For contributions and distribution, see [Publishing](docs/PUBLISHING.md), [Product direction](docs/PRODUCT_DIRECTION.md), [Privacy](PRIVACY.md) and [Releases](https://github.com/arthur422tp/resume_helper/releases).
 
 </details>
 

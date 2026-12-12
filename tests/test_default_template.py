@@ -1,6 +1,7 @@
 """Regression tests for the optional single-file template."""
 from pathlib import Path
-import shutil
+import json
+from collections import Counter
 import sys
 import tempfile
 import unittest
@@ -10,7 +11,8 @@ sys.path.insert(0, str(SKILL / "scripts"))
 import check_template_lock as lock
 import pymupdf
 from render_latex_resume import latex_env, render_latex_resume
-from validate_generated_pdf import independent, validate
+from validate_generated_pdf import independent, validate, link_counts, normalize
+import audit_pdf
 import visual_qa
 
 TEMPLATE = SKILL / "assets/latex/default.tex"
@@ -103,24 +105,47 @@ class TemplateTests(unittest.TestCase):
         self.assertEqual(env.get("openout_any"), "p")
 
     def test_default_template_smoke_compile(self):
-        if shutil.which("xelatex") is None:
-            self.skipTest("xelatex unavailable")
+        fixtures = Path(__file__).parent / "fixtures"
+        expected = (fixtures / "default_expected.txt").read_text(encoding="utf8")
+        links = json.loads((fixtures / "default_expected_links.json").read_text(encoding="utf8"))
+        original = TEMPLATE.read_text(encoding="utf8")
+
         with tempfile.TemporaryDirectory() as tmp:
-            src = Path(tmp) / "default.tex"
-            pdf = Path(tmp) / "default.pdf"
-            shutil.copy2(TEMPLATE, src)
-            result = render_latex_resume(src, pdf, engine="xelatex", trusted_source=True)
-            self.assertEqual(result["status"], "PASS")
-            expected = (Path(tmp) / "expected.txt")
+            def compile_copy(name, contents):
+                src = Path(tmp) / (name + ".tex")
+                src.write_text(contents, encoding="utf8")
+                pdf = src.with_suffix(".pdf")
+                self.assertEqual(lock.check(TEMPLATE, src)["status"], "PASS")
+                render_latex_resume(src, pdf, engine="xelatex", trusted_source=True)
+                return pdf
+
+            pdf = compile_copy("default", original)
+            pop, status, _ = independent(pdf)
+            self.assertEqual(status, "PASS")
             with pymupdf.open(pdf) as doc:
-                text = "\n".join(page.get_text() for page in doc)
-            expected.write_text(text, encoding="utf-8")
-            gate = validate(pdf, pdf, text, expected_terms=["Example Candidate", "範例姓名"])
-            self.assertNotEqual(gate["status"], "FAIL")
-            self.assertFalse(gate["submission_ready"])
+                self.assertEqual(len(doc), 1)
+                self.assertAlmostEqual(doc[0].rect.width, 595.28, delta=1)
+                self.assertAlmostEqual(doc[0].rect.height, 841.89, delta=1)
+                raw = doc[0].get_text()
+            for engine, text in (("PyMuPDF", raw), ("Poppler", pop)):
+                # The math separator may map to U+2223 or ASCII vertical bar.
+                with self.subTest(engine=engine):
+                    self.assertEqual(normalize(text).replace("∣", "|"), normalize(expected))
+            self.assertEqual(link_counts(pdf), Counter(
+                (audit_pdf.normalize(label), uri) for label, uri in links))
             geo = visual_qa.inspect(pdf)
-            self.assertIn(geo["status"], ("PASS", "WARN"))
+            self.assertEqual(geo["status"], "PASS", geo["issues"])
             self.assertEqual(geo["visual_inspection"], "NOT RUN")
+
+            start = original.index(r"\resumeJob{Example Studio}")
+            end = original.index(r"\resumeSection{Projects}")
+            damaged = compile_copy("missing-job", original[:start] + original[end:])
+            gate = validate(damaged, pdf, expected, expected_terms=["Example Studio"],
+                            expected_links=links)
+            self.assertEqual(gate["status"], "FAIL")
+            for key in ("pymupdf_fidelity", "poppler_fidelity", "expected_terms"):
+                self.assertEqual(gate["checks"][key]["status"], "FAIL", key)
+            self.assertFalse(gate["submission_ready"])
 
 
 if __name__ == "__main__":
