@@ -21,9 +21,20 @@ jobs:
       - name: Install integration test dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends poppler-utils texlive-xetex lmodern
+          sudo apt-get install -y poppler-utils texlive-xetex texlive-fonts-recommended texlive-plain-generic lmodern
       - run: python -m pip install -r requirements.txt
       - run: python -m unittest discover -s tests -v
+      - name: Diagnose the synthetic TeX fixture on failure
+        if: failure()
+        run: |
+          cd "$RUNNER_TEMP"
+          cat > resume.tex <<'TEX'
+          \documentclass{article}\usepackage{hyperref}
+          \pagestyle{empty}\begin{document}
+          AI Engineer \href{https://example.com/profile}{Profile}
+          \end{document}
+          TEX
+          xelatex -no-shell-escape -interaction=nonstopmode -halt-on-error ./resume.tex
   release:
     if: github.ref == 'refs/heads/main'
     needs: test
