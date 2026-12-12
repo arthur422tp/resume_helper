@@ -16,6 +16,14 @@ import tempfile
 ENGINES = ("xelatex", "lualatex", "pdflatex")
 
 
+def latex_env(base=None):
+    """Host isolation helpers. Not a sandbox; TeX remains executable."""
+    env = dict(os.environ if base is None else base)
+    env["openin_any"] = "p"
+    env["openout_any"] = "p"
+    return env
+
+
 def compile_error_hint(output):
     """Only return fixed diagnostics. TeX messages can include resume text."""
     for line in output.splitlines():
@@ -61,7 +69,7 @@ def render_latex_resume(source, output_pdf, *, engine, trusted_source=False,
                "./" + source.name]
         for _ in range(2):
             run = subprocess.run(cmd, cwd=source.parent, capture_output=True,
-                                 timeout=timeout, check=False)
+                                 timeout=timeout, check=False, env=latex_env())
             if run.returncode != 0:
                 combined = b"".join(filter(None, (run.stdout, run.stderr)))
                 hint = compile_error_hint(combined.decode("utf-8", "replace"))

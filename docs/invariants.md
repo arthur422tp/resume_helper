@@ -49,8 +49,10 @@ because both operations delete individual characters after NFKC.
 ## Other contracts
 
 * Template lock: one ordered pair of markers partitions the bytes uniquely.
-  PASS compares both outer byte strings directly. No hash collision can affect
-  this comparison. A change inside can still change the rendered layout.
+  PASS compares both outer byte strings directly and rejects a denylist of
+  editable TeX primitives. No hash collision can affect this comparison. A
+  change inside can still change the rendered layout. The denylist is not a
+  sandbox.
 * File creation: an atomic link cannot replace an existing directory entry.
   The old copy operation could follow an existing dangling destination symlink.
   The new copy is completed privately before linking. Explicit Markdown force
@@ -84,7 +86,8 @@ Run python -m unittest discover -s tests -v. See tests/test_properties.py.
 | f317f75, 0dfd279 | Approval, unavailable engines, compilation failure, parser loss, link and gate regressions |
 | cf44b83 | Protected bytes vs editable bytes and malformed marker sequences |
 | 8ae5a75, d86e2fe | Route and setup instructions, missing engines and failed compilation |
-| This branch | CJK/mixed phrase edges, label-to-URI gate checks, concise TeX hints, expected-term guidance |
+| #13/#14 | CJK/mixed phrase edges, label-to-URI gate checks, concise TeX hints |
+| This branch | default.tex CI smoke, editable denylist, openin_any=p, v0.4.0 packaging |
 
 The route assertions test written instructions only. They cannot establish how an
 external agent chooses a tool or installs packages. CI dependency installation

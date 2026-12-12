@@ -2,6 +2,8 @@
 
 The report's status describes only pdf_geometry. visual_inspection is always
 NOT RUN because this script does not render and visually inspect page images.
+Overlap checks are pairwise O(n^2) over text spans and use a 20% smaller-span
+threshold, so adjacent bold/regular fragments can warn on dense resumes.
 """
 import argparse
 import json

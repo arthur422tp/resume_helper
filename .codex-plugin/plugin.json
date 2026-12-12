@@ -1,7 +1,7 @@
 {
   "name": "resume-helper",
-  "version": "0.3.0",
-  "description": "Evidence-based resume auditing, PDF diagnostics, ATS compatibility checks, and job-description matching.",
+  "version": "0.4.0",
+  "description": "Evidence-based resume auditing, job matching, and light LaTeX tailoring for personal agents.",
   "author": {
     "name": "arthur422tp",
     "url": "https://github.com/arthur422tp"
@@ -13,13 +13,14 @@
     "ats",
     "pdf",
     "job-matching",
-    "agent-skills"
+    "agent-skills",
+    "latex"
   ],
   "skills": "./skills/",
   "interface": {
     "displayName": "Resume Helper",
-    "shortDescription": "Evidence-based resume audits",
-    "longDescription": "Review resumes and job descriptions, inspect PDF text extraction and hyperlinks, compare versions, and identify supported experience and unresolved gaps. The skill uses local Python diagnostics when available and reports unavailable checks explicitly.",
+    "shortDescription": "Audit and tailor resumes",
+    "longDescription": "Review resumes and job descriptions, decide whether to reuse or lightly tailor a LaTeX copy, inspect PDF text and hyperlinks, and keep the master resume unchanged. Local Python diagnostics report unavailable checks explicitly.",
     "developerName": "arthur422tp",
     "category": "Productivity",
     "websiteURL": "https://github.com/arthur422tp/resume_helper",
@@ -27,6 +28,7 @@
     "privacyPolicyURL": "https://github.com/arthur422tp/resume_helper/blob/main/PRIVACY.md",
     "defaultPrompt": [
       "Audit my resume for ATS compatibility and evidence quality.",
+      "Prepare my resume for this job: decide REUSE_EXISTING, TAILOR_RECOMMENDED, or NEEDS_CANDIDATE_INPUT.",
       "Match my resume to this job description without inventing qualifications.",
       "Compare my old and new resumes and flag meaningful regressions."
     ],
@@ -37,6 +39,7 @@
       "PDF diagnostics",
       "Resume review",
       "Job description matching",
+      "Prepare resume for job",
       "Version comparison"
     ]
   },

@@ -1,31 +1,62 @@
 """Check unchanged bytes outside the bundled template's editable region.
 
-A source-diff guard, not a TeX security sandbox or visual equivalence check.
+A source-diff guard plus a small editable-command denylist. Not a TeX sandbox
+or visual equivalence check.
 """
 import argparse
 import hashlib
 import json
 from pathlib import Path
+import re
 
 BEGIN = b"% BEGIN RESUME HELPER EDITABLE CONTENT"
 END = b"% END RESUME HELPER EDITABLE CONTENT"
 
+# Heuristic denylist only. Agents can still bypass this; keep host isolation.
+_FORBIDDEN = re.compile(
+    rb"\\(?:input|include|InputIfFileExists|openin|openout|read|write|"
+    rb"newread|newwrite|catcode|usepackage|RequirePackage|documentclass|"
+    rb"LoadClass|def|edef|gdef|xdef|let)\b"
+)
 
-def protected_parts(path):
+
+def _marker_indexes(path):
     lines = Path(path).read_bytes().splitlines(keepends=True)
     starts = [i for i, line in enumerate(lines) if line.rstrip(b"\r\n") == BEGIN]
     ends = [i for i, line in enumerate(lines) if line.rstrip(b"\r\n") == END]
     if len(starts) != 1 or len(ends) != 1 or starts[0] >= ends[0]:
         raise ValueError("expected exactly one ordered pair of editable markers")
-    return b"".join(lines[:starts[0] + 1]), b"".join(lines[ends[0]:])
+    return lines, starts[0], ends[0]
+
+
+def protected_parts(path):
+    lines, start, end = _marker_indexes(path)
+    return b"".join(lines[:start + 1]), b"".join(lines[end:])
+
+
+def editable_bytes(path):
+    lines, start, end = _marker_indexes(path)
+    return b"".join(lines[start + 1:end])
+
+
+def forbidden_editable_commands(path):
+    return sorted({m.group(0).decode("ascii") for m in _FORBIDDEN.finditer(editable_bytes(path))})
 
 
 def check(original, revised):
     before = protected_parts(original)
     after = protected_parts(revised)
-    return {"status": "PASS" if before == after else "FAIL",
+    issues = []
+    if before != after:
+        issues.append("protected_bytes_changed")
+    forbidden = forbidden_editable_commands(revised)
+    if forbidden:
+        issues.append("forbidden_editable_command")
+    return {"status": "PASS" if not issues else "FAIL",
             "protected_sha256": [hashlib.sha256(p).hexdigest() for p in before],
-            "note": "Protected source bytes only; inspect editable commands and rendered pages."}
+            "issues": issues,
+            "forbidden_command_count": len(forbidden),
+            "note": "Protected source bytes and editable denylist only; not a sandbox."}
 
 
 def main():

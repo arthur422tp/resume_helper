@@ -12,6 +12,7 @@ import pymupdf
 
 SKILL = Path(__file__).resolve().parents[1] / "skills/resume-audit"
 sys.path.insert(0, str(SKILL / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "legacy"))
 import audit_pdf as audit
 import check_template_lock as lock
 import render_latex_resume as latex
