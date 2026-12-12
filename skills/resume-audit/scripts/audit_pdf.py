@@ -16,11 +16,18 @@ def normalize(text):
     return " ".join(unicodedata.normalize("NFKC", text).casefold().split())
 
 
+def _ascii_word(char):
+    return char.isascii() and (char.isalnum() or char == "_")
+
+
 def _term_pattern(term):
     term = normalize(term)
     if not term:
         raise ValueError("terms must not be empty")
-    return re.compile(r"(?<!\w)" + re.escape(term) + r"(?!\w)")
+    # English edges keep ASCII word boundaries; CJK edges allow script adjacency.
+    left = r"(?<![A-Za-z0-9_])" if _ascii_word(term[0]) else ""
+    right = r"(?![A-Za-z0-9_])" if _ascii_word(term[-1]) else ""
+    return re.compile(left + re.escape(term) + right)
 
 
 def has_term(text, term):

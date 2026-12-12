@@ -5,12 +5,14 @@ Use this after any rendering toolchain, not only LaTeX. It supplements the audit
 Run from the installed skill directory:
 
 ~~~bash
-python scripts/validate_generated_pdf.py tailored.pdf --baseline master.pdf --expected-text intended-visible-text.txt --expected-term "AI Engineer"
+python scripts/validate_generated_pdf.py tailored.pdf --baseline master.pdf --expected-text intended-visible-text.txt --expected-term "AI Engineer" --expected-term "2021-2024" --expected-link "Portfolio=https://example.com/profile"
 ~~~
 
-The expected text must be the complete intended visible content in reading order, prepared independently of the generated PDF. Do not use raw LaTeX, the JD, or text extracted from the generated output as the reference. Include visible labels, bullets and page text. Required phrases must be verified visible content, never missing JD keywords.
+The expected text must be the complete intended visible content in reading order, prepared independently of the generated PDF. Do not use raw LaTeX, the JD, or text extracted from the generated output as the reference. Include visible labels, bullets and page text.
 
-The gate checks normalized character recall/precision (98% heuristic), ordered matching, required phrases, independent Poppler extraction, baseline external URI retention, page dimensions/count/rotation, font names and extractable embedded font programs, and geometry. Whitespace and compatibility ligatures are normalized for character checks; exact phrases and the ordinary audit still matter. This is not a font-style, Unicode mapping, or visual equivalence proof. Reordered text and layout can create warnings; inspect manually. Missing Poppler is NOT RUN, not a pass. Parser failures, severe text loss and missing required links block handoff; resolve all material warnings or use the original PDF. Do not waive a parser failure merely because the PDF looks correct.
+Pass repeated `--expected-term` for candidate-approved critical phrases, dates, metrics, titles, employer names and other important facts that must remain literally visible. These are verified resume facts, never missing JD keywords or unverified target vocabulary. Pass `--expected-link 'Label=URI'` for offline label-to-URI checks; do not visit targets.
+
+The gate checks normalized character recall/precision (98% heuristic), ordered matching, required phrases, independent Poppler extraction, baseline and expected label-to-URI hyperlink associations, page dimensions/count/rotation, font names and extractable embedded font programs, and geometry. Whitespace and compatibility ligatures are normalized for character checks; exact phrases and the ordinary audit still matter. This is not a font-style, Unicode mapping, or visual equivalence proof. Reordered text and layout can create warnings; inspect manually. Missing Poppler is NOT RUN, not a pass. Parser failures, severe text loss and missing or mismatched required links block handoff; resolve all material warnings or use the original PDF. Do not waive a parser failure merely because the PDF looks correct.
 
 After a passing preflight, render and inspect every page, verify font/spacing/layout and compare against the original, review semantic regressions and evidence, and get user approval. The script always reports submission_ready=false because it cannot perform these steps. A WARN or NOT RUN output is a draft, not a submission-ready artifact. The CLI exits 0 on PASS, 1 on WARN/FAIL, 2 on execution failure.
 

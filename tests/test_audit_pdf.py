@@ -35,6 +35,13 @@ class AuditTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             audit.has_term("text", " ")
 
+    def test_cjk_and_mixed_term_boundaries(self):
+        self.assertFalse(audit.has_term("Engineer", "Engine"))
+        self.assertTrue(audit.has_term("軟體工程師", "工程師"))
+        self.assertTrue(audit.has_term("中文Python", "中文"))
+        self.assertTrue(audit.has_term("中文Python", "Python"))
+        self.assertTrue(audit.has_term("經驗 AI Engineer 實作", "AI Engineer"))
+
     def test_unicode(self):
         codes = {i["code"] for i in audit.inspect_text("正常\ufffd\ue001\x01")}
         self.assertEqual(codes, {"replacement_character", "private_use_character",
