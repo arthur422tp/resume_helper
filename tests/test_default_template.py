@@ -48,10 +48,15 @@ class TemplateTests(unittest.TestCase):
                            encoding="utf8")
             render_latex_resume(src, pdf, engine="xelatex", trusted_source=True)
             with pymupdf.open(pdf) as doc:
-                spans = [s for block in doc[0].get_text("dict")["blocks"]
-                         for line in block["lines"] for s in line["spans"]]
-                bold = [s["text"].strip() for s in spans if s["flags"] & pymupdf.TEXT_FONT_BOLD]
-                self.assertEqual(bold, ["FastAPI", "regression tests"])
+                # PyMuPDF may split a bold phrase into word and whitespace spans.
+                # Check the highlighted words on each bullet independently.
+                bold_by_line = []
+                for block in doc[0].get_text("dict")["blocks"]:
+                    for line in block["lines"]:
+                        bold = "".join(span["text"] for span in line["spans"]
+                                       if span["flags"] & pymupdf.TEXT_FONT_BOLD)
+                        bold_by_line.append(" ".join(bold.split()))
+                self.assertEqual(bold_by_line, ["FastAPI", "regression tests"])
                 pop, status, _ = independent(pdf)
                 self.assertEqual(status, "PASS")
                 for text in (doc[0].get_text(), pop):
