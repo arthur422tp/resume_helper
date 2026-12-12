@@ -5,7 +5,7 @@ No resume text or link targets are emitted. No commercial ATS guarantee.
 """
 import argparse
 from collections import Counter
-from difflib import SequenceMatcher
+from difflib import Match, SequenceMatcher
 import json
 from pathlib import Path
 import re
@@ -18,8 +18,46 @@ import visual_qa
 
 
 def normalize(text):
-    return "".join(c for c in unicodedata.normalize("NFKC", text)
-                   if not c.isspace() and c != "\u00ad")
+    return "".join(unicodedata.normalize("NFKC", text).replace("\u00ad", "").split())
+
+
+class _Matcher(SequenceMatcher):
+    """Use characters absent from the reference as hard match boundaries."""
+
+    def __init__(self, expected, actual):
+        super().__init__(None, expected, actual, autojunk=False)
+        absent = set(actual).difference(expected)
+        self.runs = re.compile("[^" + re.escape("".join(sorted(absent))) + "]+") if absent else None
+
+    def find_longest_match(self, alo=0, ahi=None, blo=0, bhi=None):
+        if self.runs:
+            ahi = len(self.a) if ahi is None else ahi
+            bhi = len(self.b) if bhi is None else bhi
+            runs = list(self.runs.finditer(self.b, blo, bhi))
+            if not runs:
+                return Match(alo, blo, 0)
+            # No match can cross a separator. If the upper bound is attained,
+            # break ties by earliest reference position, then actual position.
+            limit = max(m.end() - m.start() for m in runs)
+            best = min((Match(i, m.start(), limit) for m in runs
+                        if m.end() - m.start() == limit
+                        and (i := self.a.find(m.group(), alo, ahi)) >= 0), default=None)
+            if best is not None:
+                return best
+        return super().find_longest_match(alo, ahi, blo, bhi)
+
+
+def _isolated_edit(a, b):
+    """Certify one substitution with a unique longest aligned block."""
+    if len(a) != len(b) or a == b:
+        return False
+    k = next(i for i, (x, y) in enumerate(zip(a, b)) if x != y)
+    if a[k+1:] != b[k+1:]:
+        return False
+    if k > len(a) // 2:
+        a, b, k = a[::-1], b[::-1], len(a) - k - 1
+    end = len(a) - k - 1
+    return k < end and a[k:end] not in b and b[k:end] not in a
 
 
 def fidelity(expected, actual):
@@ -28,9 +66,13 @@ def fidelity(expected, actual):
         raise ValueError("expected text must not be empty")
     if max(len(a), len(b)) > 30000:
         raise ValueError("text exceeds resume preflight limit")
-    common = sum((Counter(a) & Counter(b)).values())
-    ordered = sum(block.size for block in SequenceMatcher(
-        None, a, b, autojunk=False).get_matching_blocks())
+    if a == b:
+        common = ordered = len(a)
+    elif _isolated_edit(a, b):
+        common = ordered = len(a) - 1
+    else:
+        common = sum((Counter(a) & Counter(b)).values())
+        ordered = sum(block.size for block in _Matcher(a, b).get_matching_blocks())
     recall, precision = common / len(a), common / max(1, len(b))
     order = ordered / len(a)
     # Heuristic, not ATS accuracy. Missing exact required phrases are checked separately.
@@ -46,13 +88,12 @@ def snapshot(path):
     with pymupdf.open(path) as doc:
         if not doc.is_pdf or doc.needs_pass or not len(doc):
             raise ValueError("expected readable PDF")
-        text = "\n".join(p.get_text() for p in doc)
-        uris = Counter(l["uri"] for p in doc for l in p.get_links()
-                       if l.get("uri"))
-        sizes = [(round(p.rect.width, 1), round(p.rect.height, 1), p.rotation)
-                 for p in doc]
+        texts, uris, sizes = [], Counter(), []
         fonts, unembedded, seen = set(), set(), set()
         for page in doc:
+            texts.append(page.get_text())
+            uris.update(link["uri"] for link in page.get_links() if link.get("uri"))
+            sizes.append((round(page.rect.width, 1), round(page.rect.height, 1), page.rotation))
             for xref, _, _, basefont, *_ in page.get_fonts():
                 name = re.sub(r"^[A-Z]{6}\+", "", basefont)
                 fonts.add(name)
@@ -64,7 +105,7 @@ def snapshot(path):
                         embedded = False
                     if not embedded:
                         unembedded.add(name)
-        return text, uris, sizes, fonts, unembedded
+        return "\n".join(texts), uris, sizes, fonts, unembedded
 
 
 def independent(path):
@@ -85,8 +126,9 @@ def independent(path):
 
 
 def validate(pdf, baseline, expected_text, *, expected_terms=(), expected_links=()):
-    text, uris, sizes, fonts, unembedded = snapshot(pdf)
-    _, old_uris, old_sizes, old_fonts, _ = snapshot(baseline)
+    current = snapshot(pdf)
+    text, uris, sizes, fonts, unembedded = current
+    _, old_uris, old_sizes, old_fonts, _ = current if pdf == baseline else snapshot(baseline)
     pop, parser_status, reason = independent(pdf)
     primary = fidelity(expected_text, text)
     secondary = fidelity(expected_text, pop) if pop is not None else {"status": parser_status}
@@ -98,9 +140,14 @@ def validate(pdf, baseline, expected_text, *, expected_terms=(), expected_links=
     # Preserve word boundaries in this separate exact phrase check.
     def phrase(s):
         return " ".join(unicodedata.normalize("NFKC", s).split())
-    missing_terms = sum(not all(phrase(term) in phrase(t) for t in
-                               ([text, pop] if pop is not None else [text]))
-                        for term in expected_terms)
+    texts = [phrase(text)] + ([phrase(pop)] if pop is not None else [])
+    missing_terms = 0
+    for term in expected_terms:
+        value = phrase(term)
+        if not value:
+            raise ValueError("expected terms must not be empty")
+        pattern = re.compile(r"(?<!\w)" + re.escape(value) + r"(?!\w)")
+        missing_terms += not all(pattern.search(t) for t in texts)
     missing_links = sum((old_uris - uris).values())
     missing_links += sum(uri not in uris for uri in expected_links)
     geo = visual_qa.inspect(pdf)

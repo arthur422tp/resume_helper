@@ -246,8 +246,9 @@ The expected-text file must contain the intended complete visible text, independ
 ~~~bash
 python -m pip install -r requirements.txt
 python -m unittest discover -s tests -v
+python benchmarks/pdf.py
 ~~~
 
-CI tests Python 3.10 and 3.12 with synthetic fixtures; the real XeLaTeX smoke test requires an installed engine. For contributions and distribution, see [Publishing](docs/PUBLISHING.md), [Product direction](docs/PRODUCT_DIRECTION.md), [Privacy](PRIVACY.md) and [Releases](https://github.com/arthur422tp/resume_helper/releases).
+CI tests Python 3.10 and 3.12 with synthetic fixtures; the full suite requires XeLaTeX and Poppler pdftotext. For contributions and distribution, see [Publishing](docs/PUBLISHING.md), [Product direction](docs/PRODUCT_DIRECTION.md), [Privacy](PRIVACY.md) and [Releases](https://github.com/arthur422tp/resume_helper/releases).
 
 Resume Helper is licensed under **AGPL-3.0-only**. See [LICENSE](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md) for PyMuPDF licensing and the adapted MIT LaTeX template. Dependencies and fonts are installed separately.

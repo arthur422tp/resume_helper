@@ -5,24 +5,19 @@ NOT RUN because this script does not render and visually inspect page images.
 """
 import argparse
 import json
+from itertools import combinations
 from pathlib import Path
 import sys
 
 
 def _spans(page):
     """Return text span bboxes as (x0, y0, x1, y1, text)."""
-    out = []
-    for block in page.get_text("dict").get("blocks", []):
-        if block.get("type") != 0:
-            continue
-        for line in block.get("lines", []):
-            for span in line.get("spans", []):
-                text = str(span.get("text", "")).strip()
-                if not text:
-                    continue
-                x0, y0, x1, y1 = span["bbox"]
-                out.append((float(x0), float(y0), float(x1), float(y1), text))
-    return out
+    return [
+        (*map(float, span["bbox"]), text)
+        for block in page.get_text("dict")["blocks"] if block["type"] == 0
+        for line in block["lines"]
+        for span in line["spans"] if (text := span["text"].strip())
+    ]
 
 
 def _overflows(page_rect, box, tolerance=0.5):
@@ -75,43 +70,22 @@ def inspect(path):
                 "image_count": len(images),
             })
 
-            if not spans:
-                issues.append({
-                    "page": page_no,
-                    "code": "no_extractable_text",
-                    "severity": "WARN",
-                    "has_images": bool(images),
-                })
-                continue
+            def warn(code, **details):
+                issues.append({"page": page_no, "code": code, "severity": "WARN", **details})
 
+            if not spans:
+                warn("no_extractable_text", has_images=bool(images))
             for index, box in enumerate(spans, 1):
                 if _overflows(page.rect, box):
-                    issues.append({
-                        "page": page_no,
-                        "span": index,
-                        "code": "page_overflow",
-                        "severity": "WARN",
-                    })
-
-            for i, left in enumerate(spans):
-                for j in range(i + 1, len(spans)):
-                    right = spans[j]
-                    if _intersects(left, right):
-                        issues.append({
-                            "page": page_no,
-                            "spans": [i + 1, j + 1],
-                            "code": "text_span_overlap",
-                            "severity": "WARN",
-                        })
-
-    status = "WARN" if any(i["severity"] == "WARN" for i in issues) else "PASS"
-    if any(i["severity"] == "FAIL" for i in issues):
-        status = "FAIL"
+                    warn("page_overflow", span=index)
+            for (i, left), (j, right) in combinations(enumerate(spans, 1), 2):
+                if left[1] < right[3] and right[1] < left[3] and _intersects(left, right):
+                    warn("text_span_overlap", spans=[i, j])
 
     return {
         "schema_version": "0.2.0-geometry",
         "dimension": "pdf_geometry",
-        "status": status,
+        "status": "WARN" if issues else "PASS",
         "visual_inspection": "NOT RUN",
         "scope": (
             "deterministic text-span geometry checks only; "
@@ -133,15 +107,9 @@ def main(argv=None):
         print(json.dumps(report, ensure_ascii=True, indent=2))
         return 0
     except Exception as exc:
-        print(
-            json.dumps({
-                "status": "NOT RUN",
-                "dimension": "pdf_geometry",
-                "visual_inspection": "NOT RUN",
-                "error": str(exc),
-            }, ensure_ascii=True),
-            file=sys.stderr,
-        )
+        error = {"status": "NOT RUN", "dimension": "pdf_geometry",
+                 "visual_inspection": "NOT RUN", "error": str(exc)}
+        print(json.dumps(error), file=sys.stderr)
         return 2
 
 
