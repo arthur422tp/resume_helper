@@ -1,0 +1,25 @@
+Example Candidate 範例姓名
+Software Engineer | Backend Systems
+candidate@example.com | Portfolio | Professional Profile
+Experience
+Example Organization Jan 2023 – Present
+Software Engineer
+• Developed backend services for document processing and internal operations, maintaining clear interfaces for downstream consumers.
+• Implemented input validation and error handling to make service behavior predictable and simplify troubleshooting.
+• Built automated regression tests for core business logic and documented service contracts for future maintainers.
+Example Studio Jun 2022 – Dec 2022
+Software Engineering Intern
+• Created a data processing pipeline with Python and SQL to prepare structured records for reporting.
+• Collaborated on code review, integration testing, and technical documentation.
+Projects
+Example Document Index
+Personal Project | Project
+• Designed a document indexing prototype with search and filtering across a synthetic collection.
+• Compared retrieval methods using a reproducible evaluation script and documented the limitations.
+Technical Skills
+Languages: Python, SQL
+Backend & Data: FastAPI, PostgreSQL
+Development & Testing: Git, Docker, pytest
+Education
+Example University Example City
+B.S., Computer Science 2018 – 2022
