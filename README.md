@@ -6,6 +6,12 @@ Should you send your current resume or tailor it for this job? Resume Helper giv
 
 [Install](#install) · [Ongoing job search](#jobs) · [One job](#try) · [PDF help](#pdf) · [Developer tools](#tools)
 
+## Demo
+
+[![Preview of the assistant comparing a job posting with a resume](https://raw.githubusercontent.com/arthur422tp/resume_helper/main/docs/media/resume-helper-demo.jpg)](https://raw.githubusercontent.com/arthur422tp/resume_helper/main/docs/media/resume-helper-demo.mp4)
+
+[Watch the demo (1:22, Chinese interface)](https://raw.githubusercontent.com/arthur422tp/resume_helper/main/docs/media/resume-helper-demo.mp4)
+
 <a id="jobs"></a>
 ## Let your personal assistant prepare resumes as it finds jobs
 
