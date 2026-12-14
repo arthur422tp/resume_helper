@@ -8,9 +8,11 @@ Should you send your current resume or tailor it for this job? Resume Helper giv
 
 ## Demo
 
-[![Preview of the assistant comparing a job posting with a resume](https://raw.githubusercontent.com/arthur422tp/resume_helper/main/docs/media/resume-helper-demo.jpg)](https://raw.githubusercontent.com/arthur422tp/resume_helper/main/docs/media/resume-helper-demo.mp4)
 
-[Watch the demo (1:22, Chinese interface)](https://raw.githubusercontent.com/arthur422tp/resume_helper/main/docs/media/resume-helper-demo.mp4)
+
+https://github.com/user-attachments/assets/2a4fa277-2201-4679-af77-924192c44580
+
+
 
 <a id="jobs"></a>
 ## Let your personal assistant prepare resumes as it finds jobs
