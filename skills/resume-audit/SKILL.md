@@ -11,7 +11,7 @@ description: >-
   then verify compilation. Preserve inline emphasis and tailor highlights to the role. Never substitute a different renderer. Also applies to 履歷審查、ATS 檢查、履歷版本比較與職缺匹配.
 compatibility: Python 3.10+ and PyMuPDF for scripted PDF checks; optional Poppler pdftotext. Default PDF generation requires XeLaTeX and template fonts; authorized dependency setup may be needed. Source-only delivery if setup is blocked.
 metadata:
-  version: "0.4.3"
+  version: "0.4.4"
 ---
 
 # Resume audit
@@ -35,14 +35,14 @@ Compare extraction with rendered pages. Inspect every page for full-audit or ats
 
 Use [JD matching](references/jd-matching.md) and [evidence validation](references/evidence-validation.md) for jd-match, market-review, targeted-revision and prepare-resume-for-job. For market review, use relevant dated job samples and state coverage limits. Separate responsibilities, minimums and preferences and map them to candidate evidence.
 
-For prepare-resume-for-job, follow the [resume action](references/resume-action.md) rules. **List specific supported edits that would materially improve this application before choosing an action.** An empty list is valid. Return one of REUSE_EXISTING, TAILOR_RECOMMENDED or NEEDS_CANDIDATE_INPUT, plus role fit and workflow status. Ask a specific question when the answer would change the decision. Keep an existing version when the supported edits would be cosmetic.
+For prepare-resume-for-job, follow the [resume action](references/resume-action.md) rules. **Before choosing an action, list the supported edits that would help for this job: a summary or wording that points at a different role, or strong evidence that sits below weaker evidence.** An empty list is valid. Return one of REUSE_EXISTING, TAILOR_RECOMMENDED or NEEDS_CANDIDATE_INPUT, plus role fit and workflow status. Ask a specific question when the answer would change the decision. Keep an existing version when the supported edits would be cosmetic.
 
 ## Mandatory authoring route
 
 Read [authoring and PDF production](references/authoring-and-pdf.md) only after tailoring is authorized. Use the [PDF quality gate](references/pdf-quality-gate.md) to select and verify the baseline before editing. Prepare the complete intended visible text from the edited source, from the name to the last line including unchanged sections. Prepare it independently of the generated PDF.
 
 1. REUSE_EXISTING or review-only: leave the original PDF unchanged and do not render.
-2. CUSTOM_LATEX: copy the complete project. Keep its styles, assets and original engine. Check the entry preamble and review the project-wide source diff.
+2. CUSTOM_LATEX: copy the complete project. Keep its styles, assets and original engine. Run `python scripts/check_template_lock.py ORIGINAL.tex EDITED.tex` on the entry file and review the project-wide source diff.
 3. CUSTOM_OTHER: use the original verified toolchain only for an explicitly selected non-LaTeX source.
 4. DEFAULT_LATEX: copy `assets/latex/default.tex` to a private workspace and replace the fictional examples with verified facts. Run `scripts/check_template_lock.py` against the pristine template and compile with XeLaTeX via `scripts/render_latex_resume.py`. Disclose the layout change and follow the PDF-only baseline and approval steps in the quality gate.
 5. For LaTeX, follow [TeX environment setup](references/tex-environment.md) for dependencies, authorized installation, smoke compilation and source-only handoff. Use trusted sources in isolation. Preserve the selected renderer, fonts and template. The repo-local `legacy/render_markdown_resume.py` is for explicitly requested draft previews.
