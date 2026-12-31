@@ -195,8 +195,8 @@ def validate(pdf, baseline, expected_text, *, expected_terms=(), expected_links=
     if "\f" in expected_text:
         return {"status": "FAIL", "submission_ready": False,
                 "error": "expected_text_contains_form_feed",
-                "note": "Remove page separators and prepare the complete reference "
-                        "independently from the edited source."}
+                "note": "This looks like pdftotext output. Write the complete reference "
+                        "from the edited source; do not strip the separators."}
     current = snapshot(pdf)
     text, uris, sizes, fonts, unembedded = current
     old_text, old_uris, old_sizes, old_fonts, _ = current if pdf == baseline else snapshot(baseline)
