@@ -143,14 +143,21 @@ def label_disagrees(label, uri):
 
 
 def _label_reader(page):
-    """Reuse the native text page for all annotation rectangles."""
-    textpage = page.get_textpage()
+    """Return a get_textbox equivalent that reads the page's characters only once."""
+    lines = [(line["bbox"], [(char["bbox"], char["c"]) for span in line["spans"]
+                             for char in span["chars"]])
+             for block in page.get_text("rawdict", flags=0)["blocks"] if block["type"] == 0
+             for line in block["lines"]]
+
+    def touches(a, b):
+        return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
 
     def read(rect):
-        return page.get_textbox(rect, textpage=textpage).strip()
+        found = ("".join(c for box, c in chars if touches(box, rect))
+                 for bbox, chars in lines if touches(bbox, rect))
+        return "\n".join(text for text in found if text).strip()
 
     return read
-
 
 def _wrapped_address_end(links, labels, start, uri):
     """Return the last fragment index when consecutive annotations show the exact address."""
