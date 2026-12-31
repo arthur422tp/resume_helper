@@ -60,9 +60,14 @@ def inspect_text(text):
     return [{"code": code, "severity": "WARN", "count": n} for code, n in counts.items() if n]
 
 
+def _tokens(text):
+    """Split at CJK edges: extractors disagree on spaces between CJK and Latin text."""
+    return re.findall(rf"[{_CJK}]+|[^\s{_CJK}]+", normalize(text))
+
+
 def compare_text(a, b):
     """Conservative token diagnostics; INFO is not proof of semantic equivalence."""
-    a, b = normalize(a).split(), normalize(b).split()
+    a, b = _tokens(a), _tokens(b)
     if a == b:
         return None
     left, right = Counter(a), Counter(b)
@@ -137,16 +142,53 @@ def label_disagrees(label, uri):
     return False
 
 
+def _label_reader(page):
+    """Return a get_textbox equivalent that reads the page's characters only once."""
+    lines = [(line["bbox"], [(char["bbox"], char["c"]) for span in line["spans"]
+                             for char in span["chars"]])
+             for block in page.get_text("rawdict", flags=0)["blocks"] if block["type"] == 0
+             for line in block["lines"]]
+
+    def touches(a, b):
+        return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+
+    def read(rect):
+        found = ("".join(c for box, c in chars if touches(box, rect))
+                 for bbox, chars in lines if touches(bbox, rect))
+        return "\n".join(text for text in found if text).strip()
+
+    return read
+
+def _wrapped_address_end(links, labels, start, uri):
+    """Return the last fragment index when consecutive annotations show the exact address."""
+    if not uri.startswith(("http://", "https://")):
+        return start
+    target = _address(uri)
+    shown = labels[start]
+    for index in range(start + 1, len(links)):
+        if not target.startswith(_address(shown)) or links[index].get("uri") != uri:
+            break
+        shown += labels[index]
+        if _address(shown) == target:
+            return index
+    return start
+
+
 def inspect_links(path, expected_links=(), include_links=False):
     import pymupdf
 
     records, issues = [], []
     with pymupdf.open(path) as doc:
         for page_no, page in enumerate(doc, 1):
-            for index, link in enumerate(page.get_links(), 1):
-                label = page.get_textbox(link["from"]).strip()
+            links = page.get_links()
+            if not links:
+                continue
+            read_label = _label_reader(page)
+            labels = [read_label(link["from"]) for link in links]
+            wrapped_through = -1
+            for index, (link, label) in enumerate(zip(links, labels)):
                 uri = link.get("uri", "")
-                location = {"page": page_no, "link": index}
+                location = {"page": page_no, "link": index + 1}
                 records.append({**location, "label": label, "target": uri,
                                 "kind": link["kind"]})
                 if link["kind"] != pymupdf.LINK_URI:
@@ -155,9 +197,11 @@ def inspect_links(path, expected_links=(), include_links=False):
                 error = inspect_uri(uri)
                 if error:
                     issues.append({**location, "code": error, "severity": "WARN"})
-                if label_disagrees(label, uri):
-                    issues.append({**location, "code": "literal_link_label_mismatch",
-                                   "severity": "WARN"})
+                if index > wrapped_through and label_disagrees(label, uri):
+                    wrapped_through = _wrapped_address_end(links, labels, index, uri)
+                    if wrapped_through == index:
+                        issues.append({**location, "code": "literal_link_label_mismatch",
+                                       "severity": "WARN"})
     joined = joined_labels(records) if expected_links else {}
     for label, expected in expected_links:
         candidates = [r for r in records if normalize(r["label"]) == normalize(label)]
@@ -222,7 +266,7 @@ def join_pages(pages, key="raw"):
 
 
 def check(path, terms=(), include_text=False, *, target_terms=(),
-          expected_links=(), include_links=False):
+          expected_links=(), include_links=False, include_all_text=False):
     pages = extract(path)
     raw, sorted_text = join_pages(pages), join_pages(pages, "sorted")
     independent = poppler(path)
@@ -250,7 +294,7 @@ def check(path, terms=(), include_text=False, *, target_terms=(),
             issues.append(dict(difference, comparison="pymupdf_raw_vs_poppler"))
     links = inspect_links(path, expected_links, include_links)
     report = {
-        "schema_version": "0.2.0",
+        "schema_version": "0.3.0",
         "status": "WARN" if any(i["severity"] == "WARN" for i in issues + links["issues"]) else "PASS",
         "scope": "scripted PDF checks only; visual and semantic review not performed",
         "page_count": len(pages),
@@ -266,9 +310,16 @@ def check(path, terms=(), include_text=False, *, target_terms=(),
         "links": links,
         "independent_extractor": {k: v for k, v in independent.items() if k != "text"},
     }
-    if include_text:
-        report["extracted_pages"] = pages
-        if independent["status"] == "RUN":
+    if include_text or include_all_text:
+        report["extracted_pages"] = [
+            page if include_all_text or any(
+                issue.get("comparison") == "pymupdf_raw_vs_sorted" and issue["severity"] == "WARN"
+                for issue in page["issues"])
+            else {key: value for key, value in page.items() if key != "sorted"}
+            for page in pages]
+        poppler_warned = any(issue.get("comparison") == "pymupdf_raw_vs_poppler"
+                             and issue["severity"] == "WARN" for issue in issues)
+        if independent["status"] == "RUN" and (include_all_text or poppler_warned):
             report["poppler_layout_text"] = independent["text"]
     return report
 
@@ -295,7 +346,10 @@ def main(argv=None):
     commands = parser.add_subparsers(dest="command", required=True)
     audit = commands.add_parser("check")
     audit.add_argument("pdf")
-    audit.add_argument("--include-text", action="store_true")
+    audit.add_argument("--include-text", action="store_true",
+                       help="include raw text and extractions with material differences")
+    audit.add_argument("--include-all-text", action="store_true",
+                       help="include all available extraction variants")
     diff = commands.add_parser("diff")
     diff.add_argument("old")
     diff.add_argument("new")
@@ -315,10 +369,13 @@ def main(argv=None):
                 expected_links.append(expected_link_pair(label, uri))
             report = check(args.pdf, args.term, args.include_text,
                            target_terms=args.target_term, expected_links=expected_links,
-                           include_links=args.include_links)
+                           include_links=args.include_links, include_all_text=args.include_all_text)
         else:
             report = compare(args.old, args.new, args.term)
-        print(json.dumps(report, ensure_ascii=True, indent=2))
+        # Escaping turns each CJK character into six ASCII characters of agent context.
+        if hasattr(sys.stdout, "reconfigure"):
+            sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
+        print(json.dumps(report, ensure_ascii=False, indent=2))
         return 0
     except Exception as exc:
         print(json.dumps({"status": "NOT RUN", "error": str(exc)}, ensure_ascii=True),

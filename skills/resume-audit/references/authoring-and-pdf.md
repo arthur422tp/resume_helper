@@ -28,7 +28,7 @@ Follow [layout preservation](layout-preservation.md) and [PDF quality gate](pdf-
 
 ## Visual QA
 
-On a genuinely compiled PDF, run `validate_generated_pdf.py`, `audit_pdf.py` and `visual_qa.py`. Report `pdf_geometry` separately from `visual_inspection`, which remains NOT RUN unless rendered pages were actually inspected. Geometry and parser PASS cannot establish visual quality. If no PDF was compiled, mark all dependent checks NOT RUN. No submission-ready handoff without evidence, visual review and approval.
+On a genuinely compiled PDF, run `validate_generated_pdf.py` and `audit_pdf.py`. The gate already includes the geometry check; run `visual_qa.py` only when the gate reports `pdf_geometry` other than PASS, to see the individual issues. Report `pdf_geometry` separately from `visual_inspection`, which remains NOT RUN unless rendered pages were actually inspected. Geometry and parser PASS cannot establish visual quality. If no PDF was compiled, mark all dependent checks NOT RUN. No submission-ready handoff without evidence, visual review and approval.
 
 ## Handoff
 

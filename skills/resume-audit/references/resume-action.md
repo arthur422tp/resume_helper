@@ -35,7 +35,7 @@ fit independently of the resume action and avoid predicting hiring outcomes.
 4. Choose one resume action using the table above. Prefer REUSE_EXISTING when changes would be cosmetic or unsupported.
 5. If TAILOR_RECOMMENDED and generation is authorized, follow the mandatory authoring route in SKILL.md and [authoring-and-pdf.md](authoring-and-pdf.md): copy the candidate's LaTeX project or the exact bundled `assets/latex/default.tex` (another original source only if explicitly selected). Never overwrite the master.
 6. For PDF-only input, disclose the default layout; request source or approval if a different original design must be preserved. Follow [TeX environment setup](tex-environment.md) for compilation and source-only handoff.
-7. Run available PDF diagnostics (`audit_pdf.py`) and geometry checks (`visual_qa.py`) on the selected final artifact. Mark unavailable checks NOT RUN. Text extraction alone is not visual PASS.
+7. Run available PDF diagnostics on the selected artifact. For generated PDFs, follow the [geometry review in the authoring guide](authoring-and-pdf.md). Mark unavailable checks NOT RUN. Text extraction alone is not visual PASS.
 8. Produce a handoff summary with the action, role fit, evidence map highlights, actual edited source and compiler result, validation statuses (including `pdf_geometry` and `visual_inspection`), change log (or empty), unresolved questions, and an explicit note that application submission requires human approval.
 
 ## Safety rules
