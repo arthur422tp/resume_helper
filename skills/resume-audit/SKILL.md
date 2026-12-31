@@ -11,7 +11,7 @@ description: >-
   then verify compilation. Preserve inline emphasis and tailor highlights to the role. Never substitute a different renderer. Also applies to 履歷審查、ATS 檢查、履歷版本比較與職缺匹配.
 compatibility: Python 3.10+ and PyMuPDF for scripted PDF checks; optional Poppler pdftotext. Default PDF generation requires XeLaTeX and template fonts; authorized dependency setup may be needed. Source-only delivery if setup is blocked.
 metadata:
-  version: "0.4.4"
+  version: "0.4.5"
 ---
 
 # Resume audit
