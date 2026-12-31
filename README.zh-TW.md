@@ -60,7 +60,7 @@
 <a id="install"></a>
 ## 安裝
 
-選一種方式即可。要使用 LaTeX 客製化履歷，請選用最新的 `main`。舊版 `v0.3.0` 壓縮檔發行時尚未包含這項功能。
+選一種方式即可。要使用 LaTeX 客製化履歷，請選用最新發行版。
 
 請在 **Agent 實際執行工具的環境** 安裝 Python 3.10 以上版本及 PyMuPDF。使用雲端 Agent 時，請確認它能讀取你的檔案並執行 Python。
 
@@ -180,11 +180,11 @@ python skills/resume-audit/scripts/audit_pdf.py diff old.pdf new.pdf --term Pyth
 ~~~bash
 python skills/resume-audit/scripts/check_template_lock.py skills/resume-audit/assets/latex/default.tex ./jobs/example/resume.tex
 python skills/resume-audit/scripts/render_latex_resume.py ./jobs/example/resume.tex ./jobs/example/resume.pdf --engine xelatex --trusted-source
-python skills/resume-audit/scripts/validate_generated_pdf.py ./jobs/example/resume.pdf --baseline ./master.pdf --expected-text ./jobs/example/intended-text.txt
+python skills/resume-audit/scripts/validate_generated_pdf.py ./jobs/example/resume.pdf --baseline ./jobs/example/baseline.pdf --expected-text ./jobs/example/intended-text.txt
 python skills/resume-audit/scripts/visual_qa.py ./jobs/example/resume.pdf
 ~~~
 
-預期文字檔須根據求職者內容獨立整理完整的可見文字，不得從生成 PDF 反向抽取。自訂來源以 Source Diff 取代內建模板鎖。TeX 是可執行輸入，`--trusted-source` 不是 Sandbox。詳見 [PDF 品質門檻](skills/resume-audit/references/pdf-quality-gate.md) 與 [版型保留](skills/resume-audit/references/layout-preservation.md)。品質門檻 Exit Code：0 為 PASS、1 為 WARN/FAIL、2 為執行失敗；一般稽核有警告時仍可能回傳 0。
+請先用內建範本和母版的原始內容編譯基準 PDF，與母版比對內容及連結，取得新版型核准後再用它驗證客製化版本。預期文字檔須根據求職者內容獨立整理完整的可見文字，不得從生成 PDF 反向抽取。自訂來源以 Source Diff 取代內建模板鎖。TeX 是可執行輸入，`--trusted-source` 不是 Sandbox。詳見 [PDF 品質門檻](skills/resume-audit/references/pdf-quality-gate.md) 與 [版型保留](skills/resume-audit/references/layout-preservation.md)。品質門檻 Exit Code：0 為 PASS、1 為 WARN/FAIL、2 為執行失敗；一般稽核有警告時仍可能回傳 0。
 
 以下基準測試量測 Python 文字比對與 PDF 檢查耗時，模型改寫履歷及 LaTeX 編譯耗時另計。
 

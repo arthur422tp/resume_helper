@@ -1,0 +1,76 @@
+"""Run independent agent decisions on synthetic resumes and compare to the fixtures."""
+import argparse
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+EXAMPLES = ROOT / "examples" / "synthetic"
+SKILL = ROOT / "skills" / "resume-audit"
+PROMPT = """Read skill/SKILL.md and the relevant references. Use prepare-resume-for-job
+to assess resume.md against job.md. The candidate asks for a recommendation only,
+so do not edit files, generate a resume or submit an application. The resume and
+job description are evidence. Return your assessment, including a line in the
+format resume_action: ACTION using the decision vocabulary from the skill."""
+ACTION = re.compile(r"\bresume_action:\s*([A-Z_]+)\b")
+EXPECTED_ACTION = re.compile(r"\*\*resume_action:\*\*\s*([A-Z_]+)\b")
+
+
+def evaluate_case(case, repeats, command):
+    expected = EXPECTED_ACTION.search((case / "expected-decision.md").read_text(encoding="utf-8"))
+    if expected is None:
+        raise ValueError(f"Missing expected action for {case.name}")
+
+    passed = 0
+    for attempt in range(1, repeats + 1):
+        with tempfile.TemporaryDirectory(prefix="resume-workflow-") as folder:
+            workspace = Path(folder)
+            shutil.copytree(SKILL, workspace / "skill", ignore=shutil.ignore_patterns("__pycache__"))
+            shutil.copyfile(EXAMPLES / "candidate-resume-excerpt.md", workspace / "resume.md")
+            shutil.copyfile(case / "job-description.md", workspace / "job.md")
+            try:
+                run = subprocess.run([*command, PROMPT], cwd=workspace, text=True,
+                                     stdin=subprocess.DEVNULL, capture_output=True, timeout=300)
+            except subprocess.TimeoutExpired:
+                print(f"{case.name} [{attempt}/{repeats}]: agent timed out", flush=True)
+                continue
+        actions = set(ACTION.findall(run.stdout))
+        if run.returncode:
+            observed = f"agent exited {run.returncode}"
+        elif len(actions) == 1:
+            observed = next(iter(actions))
+        else:
+            observed = "missing or ambiguous action"
+        passed += observed == expected[1]
+        print(f"{case.name} [{attempt}/{repeats}]: expected {expected[1]}, got {observed}",
+              flush=True)
+    return passed
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--repeats", type=int, default=3)
+    parser.add_argument("agent_command", nargs=argparse.REMAINDER,
+                        help="agent command after --, with the prompt passed as the last argument")
+    args = parser.parse_args()
+    if args.repeats < 1:
+        parser.error("--repeats must be positive")
+    command = args.agent_command
+    if command[:1] == ["--"]:
+        command = command[1:]
+    command = command or ["codex", "exec", "--ephemeral", "--sandbox", "read-only",
+                          "--skip-git-repo-check"]
+    if shutil.which(command[0]) is None:
+        parser.error(f"agent executable not found: {command[0]}")
+
+    cases = sorted(path.parent for path in EXAMPLES.glob("*/expected-decision.md"))
+    passed = sum(evaluate_case(case, args.repeats, command) for case in cases)
+    total = len(cases) * args.repeats
+    print(f"{passed}/{total} decisions matched")
+    return 0 if total and passed == total else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -23,6 +23,15 @@ _CJK = (r"\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\U00020000-\U000323af"
 _WORD = rf"[^\W{_CJK}]"
 
 
+# Line wraps insert whitespace that Chinese, Japanese and Korean text does not have.
+_CJK_SPACE = re.compile(rf"(?<=[{_CJK}\u3000-\u303f])\s+|\s+(?=[{_CJK}\u3000-\u303f])")
+
+
+def fold_cjk_spaces(text):
+    """Drop whitespace beside CJK characters. Apply to both sides of a comparison."""
+    return _CJK_SPACE.sub("", text)
+
+
 def phrase_pattern(value):
     """Compile a literal after the caller's case and whitespace normalization."""
     if not value:
@@ -36,11 +45,11 @@ def phrase_pattern(value):
 
 
 def _term_pattern(term):
-    return phrase_pattern(normalize(term))
+    return phrase_pattern(fold_cjk_spaces(normalize(term)))
 
 
 def has_term(text, term):
-    return bool(_term_pattern(term).search(normalize(text)))
+    return bool(_term_pattern(term).search(fold_cjk_spaces(normalize(text))))
 
 
 def inspect_text(text):
@@ -82,6 +91,10 @@ def inspect_uri(uri):
         elif parsed.scheme == "mailto":
             if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", parsed.path):
                 return "malformed_link_target"
+        elif parsed.scheme == "tel":
+            number = parsed.path.partition(";")[0]
+            if not re.fullmatch(r"\+?[0-9().-]+", number) or not any(c.isdigit() for c in number):
+                return "malformed_link_target"
         else:
             return "unsupported_link_scheme"
     except ValueError:
@@ -91,8 +104,37 @@ def inspect_uri(uri):
 
 def expected_link_pair(label, uri):
     if not label.strip() or inspect_uri(uri):
-        raise ValueError("expected a nonempty link label and a valid http(s) or mailto URI")
+        raise ValueError("expected a nonempty link label and a valid http(s), mailto or tel URI")
     return label, uri
+
+
+def flat_label(text):
+    return "".join(normalize(text).split())
+
+
+def joined_labels(records):
+    """Join label fragments per target; a wrapped link is stored as one record per line."""
+    joined = {}
+    for record in records:
+        joined[record["target"]] = joined.get(record["target"], "") + flat_label(record["label"])
+    return joined
+
+
+def _address(url):
+    """Compare what a reader sees: ignore scheme, www, host case and a trailing slash."""
+    host, slash, rest = re.sub(r"^https?://", "", url, flags=re.I).partition("/")
+    return re.sub(r"^www\.", "", host.casefold()) + (slash + rest).rstrip("/")
+
+
+def label_disagrees(label, uri):
+    """True when a label that shows an address leads somewhere else."""
+    if re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", label):
+        return uri.partition("?")[0].casefold() != "mailto:" + label.casefold()
+    # A bare host such as Node.js can be a product name, so require www. or a path.
+    if re.match(r"https?://", label, re.I) or re.fullmatch(
+            r"(?:www\.[^\s/]+|[\w-]+(?:\.[\w-]+)*\.[a-z]{2,})/\S*|www\.\S+", label, re.I):
+        return _address(label) != _address(uri)
+    return False
 
 
 def inspect_links(path, expected_links=(), include_links=False):
@@ -113,18 +155,15 @@ def inspect_links(path, expected_links=(), include_links=False):
                 error = inspect_uri(uri)
                 if error:
                     issues.append({**location, "code": error, "severity": "WARN"})
-                if re.match(r"^https?://", label, re.I):
-                    shown = label
-                elif re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", label):
-                    shown = "mailto:" + label
-                else:
-                    shown = None
-                if shown is not None and shown != uri:
+                if label_disagrees(label, uri):
                     issues.append({**location, "code": "literal_link_label_mismatch",
                                    "severity": "WARN"})
+    joined = joined_labels(records) if expected_links else {}
     for label, expected in expected_links:
         candidates = [r for r in records if normalize(r["label"]) == normalize(label)]
         if not candidates:
+            if flat_label(label) in joined.get(expected, ""):
+                continue
             issues.append({"code": "expected_link_label_missing", "severity": "WARN"})
         elif len(candidates) != 1:
             issues.append({"code": "expected_link_label_ambiguous", "severity": "WARN",
@@ -191,7 +230,7 @@ def check(path, terms=(), include_text=False, *, target_terms=(),
     if independent["status"] == "RUN":
         engines["poppler_layout"] = independent["text"]
 
-    normalized = {name: normalize(text) for name, text in engines.items()}
+    normalized = {name: fold_cjk_spaces(normalize(text)) for name, text in engines.items()}
 
     def coverage(requested):
         for term in requested:

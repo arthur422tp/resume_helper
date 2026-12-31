@@ -50,7 +50,8 @@ because both operations delete individual characters after NFKC.
 
 * Template lock: one ordered pair of markers partitions the bytes uniquely.
   PASS compares both outer byte strings directly and rejects a denylist of
-  editable TeX primitives. No hash collision can affect this comparison. A
+  editable TeX commands, including font and layout overrides. A digit after a
+  denied command still terminates its control word. No hash collision can affect this comparison. A
   change inside can still change the rendered layout. The denylist is not a
   sandbox.
 * File creation: an atomic link cannot replace an existing directory entry.
@@ -61,16 +62,17 @@ because both operations delete individual characters after NFKC.
   overlap on both axes. The new vertical rejection cannot discard a true hit.
   Both intersection and the smaller area are symmetric. Every emitted geometry
   issue is WARN. No issue implies PASS only for these checks. An image-only
-  page need not be empty even when text extraction returns nothing.
+  page need not be empty even when text extraction returns nothing. Text traces
+  also flag invisible, transparent, tiny and likely white-on-white runs.
 * Gate: FAIL takes precedence. Any remaining non-PASS required check yields
   WARN. Missing Poppler therefore cannot give gate PASS. The return literal
   fixes submission_ready to false even when the gate passes. Audit target
-  coverage is absent from the issue reduction. The gate compares counts of each
-  (normalized label, exact URI) pair, including blank labels. Subtraction
-  retains only positive deficits, so self-comparison always has zero missing
-  pairs. Exchanging targets between distinct labels changes the pair counts.
-  Identical labels cannot distinguish a positional swap. An explicit pair
-  requires at least one copy. A bare URI checks presence regardless of label.
+  coverage is absent from the issue reduction. The gate compares numeric token multisets for each available extraction
+  and rejects known fictional template text. For links it compares label/URI
+  counts and rechecks missing labels against joined fragments of the same URI.
+  This tolerates reflow and can accept a longer label containing the original
+  label. Approved baseline removals are exempt, while explicit requirements
+  still apply.
 * TeX failure hints come from a fixed vocabulary. Unknown diagnostics return
   a generic message because raw compiler lines can contain personal data.
 
@@ -87,7 +89,8 @@ Run python -m unittest discover -s tests -v. See tests/test_properties.py.
 | cf44b83 | Protected bytes vs editable bytes and malformed marker sequences |
 | 8ae5a75, d86e2fe | Route and setup instructions, missing engines and failed compilation |
 | #13/#14 | CJK/mixed phrase edges, label-to-URI gate checks, concise TeX hints |
-| This branch | default.tex CI smoke, editable denylist, openin_any=p, v0.4.0 packaging |
+| v0.4.0 | default.tex CI smoke, editable denylist, openin_any=p |
+| v0.4.1 | CJK wrapping, numeric fidelity, link reflow and approved removals, hidden text, placeholders, TeX diagnostics and nested includes |
 
 The route assertions test written instructions only. They cannot establish how an
 external agent chooses a tool or installs packages. CI dependency installation

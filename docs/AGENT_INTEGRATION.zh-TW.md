@@ -1,6 +1,6 @@
 # Agent 整合契約
 
-**狀態：** 未來工作流程的設計契約。目前 v0.3.0 套件提供的是 resume-audit Skill 與 PDF 診斷；本文件描述未來擴充後預期的互動方式。此契約是行為規範，不是目前已由 Runtime 強制驗證的 API Schema。
+**狀態：** 此文件說明目前的工作流程。下列結構化輸出僅供整合參考，執行環境不強制驗證此 Schema。
 
 ## 1. 整合模式
 
@@ -91,8 +91,8 @@ preferences:
 
 1. **輸入驗證：** 確認職缺描述與求職者文件可用，並找出可能影響決策的缺失脈絡。
 2. **職務分析：** 抽取原子化工作職責、必要資格、加分資格、領域訊號及不明確需求。
-3. **建立證據對應：** 每項重要需求都應引用確切履歷段落或求職者證據，並適當標記 SUPPORTED、PARTIAL、UNVERIFIED、CONTRADICTED 或 NOT APPLICABLE。
-4. **評估職務適配：** 區分職務不匹配、履歷未呈現及證據不足。不能因履歷未提及某項技能，就推論求職者不具備該能力。
+3. **建立證據對應：** 每項重要需求都應引用確切履歷段落或求職者證據，並適當標記 SUPPORTED、PARTIAL、UNVERIFIED、NOT SATISFIED 或 NOT APPLICABLE。
+4. **評估職務適配：** 回報 STRONG、PARTIAL、WEAK 或 UNKNOWN。若有明確未符合的最低資格，使用 WEAK 並指出該項要求。區分職務不匹配、履歷未呈現及證據不足。不能因履歷未提及某項技能，就推論求職者不具備該能力。
 5. **選擇履歷動作：**
    - REUSE_EXISTING：目前 PDF 已足夠相關，沒有實質客製化理由。
    - TAILOR_RECOMMENDED：有證據支持的修改能實質改善相關性或清晰度。
@@ -116,7 +116,7 @@ result:
     company: "Example Corp"
 
   assessment:
-    role_alignment: strong # strong | partial | weak | unknown
+    role_fit: unknown # strong | partial | weak | unknown
     material_gaps:
       - requirement: "CUDA kernel optimization"
         evidence_status: unverified
@@ -130,7 +130,8 @@ result:
   validation:
     pdf_text_extraction: pass
     parser_fidelity: pass
-    visual_rendering: not_run
+    pdf_geometry: not_run
+    visual_inspection: not_run
     evidence_grounding: pass
     content_regression: not_run
     hyperlink_integrity: not_run
@@ -166,7 +167,8 @@ result:
 - SUPPORTED：現有證據足以支持該需求或敘述。
 - PARTIAL：存在相關證據，但範圍或深度不完整。
 - UNVERIFIED：輸入資料不足以證明該敘述；不代表求職者不具備能力。
-- CONTRADICTED：可靠證據與該敘述衝突。
+- NOT SATISFIED：明確證據顯示未符合某項職缺要求。
+- CONTRADICTED：可靠證據與履歷敘述衝突。
 - NOT APPLICABLE：有明確理由證明該需求不適用。
 
 ## 7. 同意與檔案安全規則
