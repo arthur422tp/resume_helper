@@ -23,7 +23,15 @@ Pass repeated `--allow-removed-link URI` only for baseline links whose removal t
 approved. Explicitly required links still apply. The gate reports the count of approved
 removals without exposing their targets.
 
-The expected text must be the complete intended visible content in reading order, prepared independently of the generated PDF. Do not use raw LaTeX, the JD, or text extracted from the generated output as the reference. Include visible labels, bullets and page text.
+The expected text must be the complete intended visible content in reading order, prepared independently of the generated PDF. Do not use raw LaTeX, the JD, or text extracted from the generated output as the reference. Include visible labels, bullets and page text. The gate rejects form-feed page separators
+in the reference, including those emitted by default by Poppler. The reference still
+needs independent preparation even if it has no form feeds.
+
+Use `--check-baseline-numbers` to report extra numeric tokens compared with the
+baseline in `advisories.numbers_vs_baseline`. The advisory does not affect the
+gate verdict or exit code. It counts tokens, including formatting changes such as
+`10,000` to `10000`, without exposing the values. Review the changed text against
+candidate evidence, especially when a number is new or appears in a different context.
 
 Pass repeated `--expected-term` for candidate-approved critical phrases, dates, metrics, titles, employer names and other important facts that must remain literally visible. These are verified resume facts, never missing JD keywords or unverified target vocabulary. Use `--expected-link 'Label=URI'` for a specific association or `--expected-link 'URI'` for presence alone. For URL labels or labels containing `=`, prefer two separate arguments, e.g. `--expected-link-pair "https://example.com/profile" "https://example.com/profile"`. Both the audit and the gate accept this form. Quote URLs containing query parameters. The gate also checks every original label and URI pair, including repeated occurrences. All link checks run offline.
 

@@ -57,6 +57,32 @@ class TemplateTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     lock.check(TEMPLATE, copy)
 
+    def test_custom_preamble_ignores_comment_and_accepts_spaced_boundary(self):
+        source = (r"\documentclass{article}" "\n"
+                  r"% \begin{document} comes later." "\n"
+                  r"\usepackage[margin=2cm]{geometry}" "\n"
+                  r"\begin {document}" "\n"
+                  r"Experience" "\n" r"\end{document}" "\n")
+        with tempfile.TemporaryDirectory() as tmp:
+            original = Path(tmp) / "master.tex"
+            edited = Path(tmp) / "copy.tex"
+            original.write_text(source, encoding="utf-8")
+            edited.write_text(source.replace("Experience", "Projects"), encoding="utf-8")
+            report = lock.check(original, edited)
+            self.assertEqual((report["mode"], report["status"]), ("custom_preamble", "PASS"))
+            edited.write_text(source.replace("2cm", "1cm"), encoding="utf-8")
+            self.assertEqual(lock.check(original, edited)["issues"], ["preamble_changed"])
+            edited.write_text(source.replace(r"\begin {document}", ""), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                lock.check(original, edited)
+
+    def test_broken_marker_contract_does_not_downgrade_to_preamble(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            damaged = Path(tmp) / "master.tex"
+            damaged.write_bytes(TEMPLATE.read_bytes().replace(lock.BEGIN, b""))
+            with self.assertRaises(ValueError):
+                lock.check(damaged, damaged)
+
     def test_inline_emphasis_examples(self):
         ref = "references/inline-emphasis.md"
         self.assertIn(ref, (SKILL / "SKILL.md").read_text(encoding="utf8"))

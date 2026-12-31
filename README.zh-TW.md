@@ -183,7 +183,7 @@ python skills/resume-audit/scripts/render_latex_resume.py ./jobs/example/resume.
 python skills/resume-audit/scripts/validate_generated_pdf.py ./jobs/example/resume.pdf --baseline ./jobs/example/baseline.pdf --expected-text ./jobs/example/intended-text.txt
 ~~~
 
-若 `pdf_geometry` 出現警告，請執行 `visual_qa.py` 檢查個別問題。請先用內建範本和母版的原始內容編譯基準 PDF，與母版比對內容及連結，取得新版型核准後再用它驗證客製化版本。預期文字檔須根據求職者內容獨立整理完整的可見文字，不得從生成 PDF 反向抽取。自訂來源以 Source Diff 取代內建模板鎖。TeX 是可執行輸入，`--trusted-source` 不是 Sandbox。詳見 [PDF 品質門檻](skills/resume-audit/references/pdf-quality-gate.md) 與 [版型保留](skills/resume-audit/references/layout-preservation.md)。品質門檻 Exit Code：0 為 PASS、1 為 WARN/FAIL、2 為執行失敗；一般稽核有警告時仍可能回傳 0。
+若 `pdf_geometry` 出現警告，請執行 `visual_qa.py` 檢查個別問題。請先用內建範本和母版的原始內容編譯基準 PDF，與母版比對內容及連結，取得新版型核准後再用它驗證客製化版本。預期文字檔須根據求職者內容獨立整理完整的可見文字，不得從生成 PDF 反向抽取。自備 LaTeX 可用 `check_template_lock.py` 比對兩份主 `.tex` 檔的前置區，仍需審閱整個專案的差異。若要另行檢查基準版未出現的數字，可加 `--check-baseline-numbers`，提示結果不影響品質門檻的判定。TeX 是可執行輸入，`--trusted-source` 不是 Sandbox。詳見 [PDF 品質門檻](skills/resume-audit/references/pdf-quality-gate.md) 與 [版型保留](skills/resume-audit/references/layout-preservation.md)。品質門檻 Exit Code：0 為 PASS、1 為 WARN/FAIL、2 為執行失敗；一般稽核有警告時仍可能回傳 0。
 
 以下基準測試量測 Python 文字比對與 PDF 檢查耗時，模型改寫履歷及 LaTeX 編譯耗時另計。
 

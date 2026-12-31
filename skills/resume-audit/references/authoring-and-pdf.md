@@ -6,8 +6,7 @@ Use for authorized tailoring or new resume production. The mandatory route in SK
 
 REUSE_EXISTING keeps the original PDF. For tailoring, follow the mandatory route
 in SKILL.md. Work on a private source copy, check protected bytes with
-`scripts/check_template_lock.py` for the default template, and inspect source diffs
-for custom projects.
+`scripts/check_template_lock.py` for LaTeX. For a custom project, pass its original and edited main `.tex` files and review the full source diff, including the body and included files.
 
 ## PDF production toolchains
 

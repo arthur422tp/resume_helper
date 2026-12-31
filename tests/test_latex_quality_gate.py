@@ -38,6 +38,47 @@ class QualityTests(unittest.TestCase):
             doc.save(path)
         return path
 
+    def test_reference_form_feed_fails_in_api_and_cli(self):
+        pdf = self.pdf("output.pdf", link=False)
+        extracted = subprocess.check_output(["pdftotext", str(pdf), "-"], text=True)
+        self.assertIn("\f", extracted)
+        report = gate.validate(pdf, pdf, extracted)
+        self.assertEqual((report["status"], report["error"]),
+                         ("FAIL", "expected_text_contains_form_feed"))
+        expected = self.root / "expected.txt"
+        expected.write_text(extracted, encoding="utf-8")
+        result = subprocess.run(
+            [sys.executable, str(SCRIPTS / "validate_generated_pdf.py"), str(pdf),
+             "--baseline", str(pdf), "--expected-text", str(expected)],
+            capture_output=True, text=True)
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(json.loads(result.stdout), report)
+        written = gate.validate(pdf, pdf, "AI Engineer workflow")
+        self.assertEqual(written["checks"]["numbers"]["status"], "PASS")
+
+    def test_baseline_numbers_are_opt_in_and_nonblocking(self):
+        font_buffer = pymupdf.Font("tiro").buffer
+        original = self.root / "original.pdf"
+        revised = self.root / "revised.pdf"
+        new_text = "Served 10000 requests across 40 teams"
+        for path, text in ((original, "Served 10,000 requests across 14 teams"), (revised, new_text)):
+            with pymupdf.open() as doc:
+                page = doc.new_page()
+                page.insert_font(fontname="TestFont", fontbuffer=font_buffer)
+                page.insert_text((72, 72), text, fontname="TestFont")
+                doc.save(path)
+        plain = gate.validate(revised, original, new_text)
+        self.assertNotIn("advisories", plain)
+        reviewed = gate.validate(revised, original, new_text, check_baseline_numbers=True)
+        self.assertEqual(plain["status"], "PASS")
+        self.assertEqual(reviewed["status"], "PASS")
+        self.assertEqual(reviewed["advisories"]["numbers_vs_baseline"],
+                         {"status": "WARN", "new_count": 2})
+        bad_reference = gate.validate(revised, original, new_text.replace("40", "99"),
+                                      check_baseline_numbers=True)
+        self.assertEqual(bad_reference["checks"]["numbers"]["status"], "FAIL")
+        self.assertEqual(bad_reference["status"], "FAIL")
+
     def test_parser_loss_blocks(self):
         original = self.pdf("original.pdf", text="AI", diagnostics=True)
         self.assertEqual(gate.independent(original)[1], "WARN")
