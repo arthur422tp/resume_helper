@@ -74,20 +74,20 @@ class WorkflowContractTests(unittest.TestCase):
     def test_later_phase_scripts_and_authoring_reference_exist(self):
         skill_text = (SKILL / "SKILL.md").read_text(encoding="utf-8")
         self.assertIn("references/authoring-and-pdf.md", skill_text)
-        self.assertIn("visual_qa.py", skill_text)
         self.assertIn("legacy/render_markdown_resume.py", skill_text)
         self.assertFalse((SKILL / "scripts/render_markdown_resume.py").exists())
         for rel in (
             "references/authoring-and-pdf.md",
             "scripts/visual_qa.py",
-            "assets/markdown-resume.template.md",
         ):
             self.assertTrue((SKILL / rel).is_file(), rel)
         self.assertTrue((ROOT / "legacy/render_markdown_resume.py").is_file())
+        self.assertTrue((ROOT / "legacy/markdown-resume.template.md").is_file())
         authoring = (SKILL / "references" / "authoring-and-pdf.md").read_text(
             encoding="utf-8"
         )
         for token in (
+            "visual_qa.py",
             "prepare_authoring_copy",
             "NOT RUN",
             "pdf_geometry",
@@ -100,11 +100,11 @@ class WorkflowContractTests(unittest.TestCase):
     def test_mandatory_latex_route_contract(self):
         skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
         for token in ("Mandatory authoring route", "DEFAULT_LATEX", "CUSTOM_LATEX",
-                      "assets/latex/default.tex", "Prepare the edited .tex even if",
+                      "assets/latex/default.tex", "references/tex-environment.md",
                       "legacy/render_markdown_resume.py", "compiler command"):
             self.assertIn(token, skill)
         authoring = (SKILL / "references/authoring-and-pdf.md").read_text(encoding="utf-8")
-        self.assertIn("Deliver .tex; BLOCKED / NOT RUN", authoring)
+        self.assertIn("(tex-environment.md)", authoring)
         self.assertIn("never a final resume", authoring)
         self.assertTrue((SKILL / "assets/latex/default.tex").is_file())
 
@@ -113,10 +113,10 @@ class WorkflowContractTests(unittest.TestCase):
         frontmatter = skill.split("---", 2)[1]
         self.assertIn("install missing TeX compiler", frontmatter)
         self.assertIn("references/tex-environment.md", skill)
-        self.assertIn("Never stop merely because the first PATH check fails", skill)
         setup = (SKILL / "references/tex-environment.md").read_text(encoding="utf-8")
         for token in ("attempt authorized installation", "smoke", "BLOCKED",
-                      "Never fall back", "Audit-only"):
+                      "Never fall back", "Audit-only", "Prepare the edited .tex even if",
+                      "Never stop merely because the first PATH check fails"):
             self.assertIn(token, setup)
 
     def test_product_direction_does_not_call_geometry_qa_visual_inspection(self):

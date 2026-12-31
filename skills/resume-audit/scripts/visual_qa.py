@@ -48,6 +48,22 @@ def _intersects(a, b, min_overlap_ratio=0.2):
     return smaller_area > 0 and intersection / smaller_area >= min_overlap_ratio
 
 
+def _hidden_text(page):
+    """Count text runs a reader cannot see: invisible, transparent, tiny, or white on white."""
+    fills = [d["rect"] for d in page.get_drawings()
+             if d.get("fill") and min(d["fill"]) < 0.9]
+    fills += [info["bbox"] for info in page.get_image_info()]
+    count = 0
+    for run in page.get_texttrace():
+        if not any(chr(char[0]).strip() for char in run["chars"]):
+            continue
+        white = min(run["color"], default=0) > 0.95 and len(run["color"]) != 4
+        covered = any(_intersects(run["bbox"], fill) for fill in fills)
+        count += (run["type"] == 3 or run["opacity"] < 0.05 or run["size"] < 4
+                  or (white and not covered))
+    return count
+
+
 def inspect(path):
     import pymupdf
 
@@ -77,6 +93,9 @@ def inspect(path):
 
             if not spans:
                 warn("no_extractable_text", has_images=bool(images))
+            hidden = _hidden_text(page)
+            if hidden:
+                warn("possible_hidden_text", count=hidden)
             # Extracted spans use unrotated coordinates, while page.rect includes rotation.
             text_bounds = page.rect * page.derotation_matrix
             for index, box in enumerate(spans, 1):

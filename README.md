@@ -68,7 +68,7 @@ The candidate can substantiate API operations. Experience serving ML models stil
 <a id="install"></a>
 ## Install
 
-Choose one method. Use the latest `main` for LaTeX tailoring. The `v0.3.0` archive predates that workflow.
+Choose one method. Use the latest release for LaTeX tailoring.
 
 Install Python 3.10+ and PyMuPDF **where your agent runs commands**. For a cloud agent, check that its workspace can read your files and run Python.
 
@@ -188,11 +188,11 @@ For a trusted, candidate-populated copy of the bundled LaTeX template in an isol
 ~~~bash
 python skills/resume-audit/scripts/check_template_lock.py skills/resume-audit/assets/latex/default.tex ./jobs/example/resume.tex
 python skills/resume-audit/scripts/render_latex_resume.py ./jobs/example/resume.tex ./jobs/example/resume.pdf --engine xelatex --trusted-source
-python skills/resume-audit/scripts/validate_generated_pdf.py ./jobs/example/resume.pdf --baseline ./master.pdf --expected-text ./jobs/example/intended-text.txt
+python skills/resume-audit/scripts/validate_generated_pdf.py ./jobs/example/resume.pdf --baseline ./jobs/example/baseline.pdf --expected-text ./jobs/example/intended-text.txt
 python skills/resume-audit/scripts/visual_qa.py ./jobs/example/resume.pdf
 ~~~
 
-The expected-text file must contain the intended complete visible text, independently prepared from candidate content, not extracted from the generated PDF. For custom source, review its source diff instead of the default template lock. TeX is executable input; `--trusted-source` is not a sandbox. See [PDF quality gate](skills/resume-audit/references/pdf-quality-gate.md) and [layout preservation](skills/resume-audit/references/layout-preservation.md). The quality gate exits 0 on PASS, 1 on WARN/FAIL, 2 on execution failure; audit diagnostics may return 0 with warnings.
+Build the baseline from the unchanged master content in the bundled template. Compare content and links with the master PDF and obtain layout approval before using the baseline for tailoring. The expected-text file must contain the intended complete visible text, independently prepared from candidate content, not extracted from the generated PDF. For custom source, review its source diff instead of the default template lock. TeX is executable input; `--trusted-source` is not a sandbox. See [PDF quality gate](skills/resume-audit/references/pdf-quality-gate.md) and [layout preservation](skills/resume-audit/references/layout-preservation.md). The quality gate exits 0 on PASS, 1 on WARN/FAIL, 2 on execution failure; audit diagnostics may return 0 with warnings.
 
 The benchmark times Python text matching and PDF checks. Model generation and LaTeX compilation are outside its scope.
 

@@ -16,7 +16,9 @@ END = b"% END RESUME HELPER EDITABLE CONTENT"
 _FORBIDDEN = re.compile(
     rb"\\(?:input|include|InputIfFileExists|openin|openout|read|write|"
     rb"newread|newwrite|catcode|usepackage|RequirePackage|documentclass|"
-    rb"LoadClass|def|edef|gdef|xdef|let)\b"
+    rb"LoadClass|def|edef|gdef|xdef|let|immediate|special|csname|directlua|"
+    rb"renewcommand|geometry|newgeometry|fontsize|"
+    rb"setmainfont|setsansfont|setmonofont|setCJKmainfont)(?![A-Za-z@])"
 )
 
 
@@ -56,6 +58,7 @@ def check(original, revised):
             "protected_sha256": [hashlib.sha256(p).hexdigest() for p in before],
             "issues": issues,
             "forbidden_command_count": len(forbidden),
+            "forbidden_commands": forbidden,
             "note": "Protected source bytes and editable denylist only; not a sandbox."}
 
 

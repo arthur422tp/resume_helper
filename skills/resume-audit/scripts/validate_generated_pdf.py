@@ -131,11 +131,51 @@ def _phrase(text):
 
 
 def has_phrase(text, term):
-    return bool(audit_pdf.phrase_pattern(_phrase(term)).search(_phrase(text)))
+    fold = audit_pdf.fold_cjk_spaces
+    return bool(audit_pdf.phrase_pattern(fold(_phrase(term))).search(fold(_phrase(text))))
+
+
+def number_tokens(text):
+    """Dates, metrics and percentages must survive exactly, not within 98%."""
+    found = re.findall(r"\d+(?:[.,]\d+)*(?:\s*%)?", unicodedata.normalize("NFKC", text))
+    return Counter("".join(token.split()) for token in found)
+
+
+def number_fidelity(expected, texts):
+    wanted = number_tokens(expected)
+    found = [number_tokens(text) for text in texts]
+    missing = max(sum((wanted - f).values()) for f in found)
+    added = max(sum((f - wanted).values()) for f in found)
+    return {"status": "FAIL" if missing or added else "PASS",
+            "missing_count": missing, "added_count": added}
+
+
+# Visible text of the fictional sample in assets/latex/default.tex.
+PLACEHOLDERS = ("Example Candidate", "範例姓名", "candidate@example.com",
+                "Example Organization", "Example Studio", "Example Document Index",
+                "Example University", "Example City")
+
+
+def missing_link_count(required, actual, records):
+    """Count lost label/URI pairs; accept a label that only wrapped differently."""
+    joined = audit_pdf.joined_labels(records)
+    missing = 0
+    for (label, uri), count in (required - actual).items():
+        flat = audit_pdf.flat_label(label)
+        rejoined = joined.get(uri, "").count(flat) if flat else 0
+        missing += max(0, min(count, required[label, uri] - rejoined))
+    return missing
+
+
+def link_records(path):
+    return audit_pdf.inspect_links(path, include_links=True)["records"]
 
 
 def link_counts(path):
-    records = audit_pdf.inspect_links(path, include_links=True)["records"]
+    return _count(link_records(path))
+
+
+def _count(records):
     return Counter((audit_pdf.normalize(r["label"]), r["target"])
                    for r in records if r["target"])
 
@@ -150,7 +190,8 @@ def parse_expected_link(value, actual_uris=()):
     return audit_pdf.expected_link_pair(label, uri)
 
 
-def validate(pdf, baseline, expected_text, *, expected_terms=(), expected_links=()):
+def validate(pdf, baseline, expected_text, *, expected_terms=(), expected_links=(),
+             allowed_removed_links=()):
     current = snapshot(pdf)
     text, uris, sizes, fonts, unembedded = current
     _, old_uris, old_sizes, old_fonts, _ = current if pdf == baseline else snapshot(baseline)
@@ -166,8 +207,12 @@ def validate(pdf, baseline, expected_text, *, expected_terms=(), expected_links=
     missing_terms = 0
     for term in expected_terms:
         missing_terms += not all(has_phrase(t, term) for t in texts)
-    actual = link_counts(pdf)
+    records = link_records(pdf)
+    actual = _count(records)
     required = actual.copy() if pdf == baseline else link_counts(baseline)
+    approved = Counter({pair: count for pair, count in required.items()
+                        if pair[1] in allowed_removed_links})
+    required -= approved
     required_uris = set()
     for expected in expected_links:
         if isinstance(expected, str):
@@ -177,17 +222,22 @@ def validate(pdf, baseline, expected_text, *, expected_terms=(), expected_links=
         else:
             label, uri = audit_pdf.expected_link_pair(*expected)
             required.setdefault((audit_pdf.normalize(label), uri), 1)
-    missing_links = sum((required - actual).values())
-    missing_links += len(required_uris.difference(uris, old_uris))
+    missing_links = missing_link_count(required, actual, records)
+    missing_links += len(required_uris.difference(uris))
+    leftovers = sum(any(has_phrase(t, sample) for t in texts) for sample in PLACEHOLDERS)
     geo = visual_qa.inspect(pdf)
     checks = {
         "pymupdf_fidelity": primary,
         "poppler_fidelity": secondary,
+        "numbers": number_fidelity(expected_text, texts),
+        "template_placeholders": {"status": "FAIL" if leftovers else "PASS",
+                                  "count": leftovers},
         "expected_terms": {"status": "FAIL" if missing_terms else
                            ("PASS" if expected_terms else "NOT RUN"),
                            "missing_count": missing_terms},
         "hyperlink_regression": {"status": "FAIL" if missing_links else "PASS",
                                  "missing_count": missing_links,
+                                 "approved_removal_count": missing_link_count(approved, actual, records),
                                  "baseline_uri_count": sum(old_uris.values()),
                                  "generated_uri_count": sum(uris.values())},
         "page_layout": {"status": "PASS" if sizes == old_sizes else "WARN",
@@ -221,12 +271,15 @@ def main(argv=None):
                         help="required URI or label-to-URI association (offline)")
     parser.add_argument("--expected-link-pair", action="append", nargs=2, default=[],
                         metavar=("LABEL", "URI"), help="require this label and URI as separate arguments")
+    parser.add_argument("--allow-removed-link", action="append", default=[], metavar="URI",
+                        help="baseline link target whose removal the candidate approved")
     args = parser.parse_args(argv)
     try:
         result = validate(args.pdf, args.baseline,
                           Path(args.expected_text).read_text(encoding="utf-8"),
                           expected_terms=args.expected_term,
-                          expected_links=args.expected_link + args.expected_link_pair)
+                          expected_links=args.expected_link + args.expected_link_pair,
+                          allowed_removed_links=args.allow_removed_link)
     except Exception as exc:
         print(json.dumps({"status": "NOT RUN", "error": type(exc).__name__,
                           "submission_ready": False}))

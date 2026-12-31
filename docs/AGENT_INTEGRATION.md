@@ -1,6 +1,6 @@
 # Agent integration contract
 
-**Status:** Proposed workflow contract. The current v0.3.0 package exposes the resume-audit Skill and PDF diagnostics; this document specifies the intended interaction for future workflow expansion. The contract is descriptive, not a runtime-enforced API schema.
+**Status:** This document describes the current workflow. The structured output is illustrative and the runtime does not enforce this schema.
 
 ## 1. Integration model
 
@@ -91,8 +91,8 @@ Do not assume that a URL is accessible to the Skill. The host agent should retri
 
 1. **Validate inputs:** Confirm the job description and candidate artifact are available. Identify missing context that could change the decision.
 2. **Analyze the role:** Extract atomic responsibilities, stated minimum qualifications, preferred qualifications, domain signals and unclear requirements.
-3. **Build evidence map:** For each material requirement, cite the exact resume section or candidate evidence. Use SUPPORTED, PARTIAL, UNVERIFIED, CONTRADICTED, or NOT APPLICABLE as appropriate.
-4. **Assess role fit:** Distinguish role mismatch, missing resume coverage, and missing evidence. Do not infer that an unmentioned skill is absent.
+3. **Build evidence map:** For each material requirement, cite the exact resume section or candidate evidence. Use SUPPORTED, PARTIAL, UNVERIFIED, NOT SATISFIED, or NOT APPLICABLE as appropriate.
+4. **Assess role fit:** Report STRONG, PARTIAL, WEAK, or UNKNOWN. Use WEAK for a stated minimum that is NOT SATISFIED, and name it. Distinguish role mismatch, missing resume coverage, and missing evidence. Do not infer that an unmentioned skill is absent.
 5. **Choose a resume action:**
    - REUSE_EXISTING: the current PDF is sufficiently relevant; no material tailoring is justified.
    - TAILOR_RECOMMENDED: supported changes could materially improve relevance or clarity.
@@ -116,7 +116,7 @@ result:
     company: "Example Corp"
 
   assessment:
-    role_alignment: strong # strong | partial | weak | unknown
+    role_fit: unknown # strong | partial | weak | unknown
     material_gaps:
       - requirement: "CUDA kernel optimization"
         evidence_status: unverified
@@ -130,7 +130,8 @@ result:
   validation:
     pdf_text_extraction: pass
     parser_fidelity: pass
-    visual_rendering: not_run
+    pdf_geometry: not_run
+    visual_inspection: not_run
     evidence_grounding: pass
     content_regression: not_run
     hyperlink_integrity: not_run
@@ -166,7 +167,8 @@ This is an example contract, not a promise that the current Skill emits this exa
 - SUPPORTED: sufficient evidence supports the requirement or claim.
 - PARTIAL: relevant evidence exists but scope or depth is incomplete.
 - UNVERIFIED: supplied materials do not establish the claim; this does not mean the candidate lacks the ability.
-- CONTRADICTED: reliable evidence conflicts with the claim.
+- NOT SATISFIED: explicit evidence establishes that a JD requirement is unmet.
+- CONTRADICTED: reliable evidence conflicts with a resume claim.
 - NOT_APPLICABLE: the requirement does not apply for a documented reason.
 
 ## 7. Approval and file-safety rules

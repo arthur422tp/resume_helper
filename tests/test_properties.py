@@ -186,6 +186,9 @@ class Properties(unittest.TestCase):
             line, = [line for line in section.splitlines() if ". " + route in line]
             for requirement in requirements:
                 self.assertIn(requirement, line)
-        steps = ["install dependencies", "smoke-test", "Prepare the edited .tex", "BLOCKED", "FAILED"]
+        self.assertIn("references/tex-environment.md", section)
+        setup = (SKILL / "references/tex-environment.md").read_text(encoding="utf8")
+        steps = ["attempt authorized installation", "smoke document",
+                 "Prepare the edited .tex", "BLOCKED", "FAILED"]
         for first, second in zip(steps, steps[1:]):
-            self.assertLess(section.index(first), section.index(second))
+            self.assertLess(setup.index(first), setup.index(second))

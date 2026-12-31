@@ -22,16 +22,21 @@ Return exactly one resume action:
 
 Also report a workflow status: COMPLETED, NEEDS_INPUT, BLOCKED, or FAILED. Use BLOCKED when a required file, dependency, permission, or tool is unavailable.
 
+Also report role fit as STRONG, PARTIAL, WEAK, or UNKNOWN. Use WEAK when a
+stated minimum is NOT SATISFIED, and name the requirement. Use UNKNOWN when a
+material minimum cannot be assessed from the available evidence. Report role
+fit independently of the resume action and avoid predicting hiring outcomes.
+
 ## Decision process
 
 1. Normalize the JD into atomic responsibilities, stated minimums, preferred qualifications, and unclear requirements.
-2. Map each material requirement to resume or candidate evidence. Mark SUPPORTED, PARTIAL, UNVERIFIED, CONTRADICTED, or NOT APPLICABLE.
+2. Map each material requirement to resume or candidate evidence. Mark SUPPORTED, PARTIAL, UNVERIFIED, NOT SATISFIED, or NOT APPLICABLE. CONTRADICTED applies only to resume claims.
 3. Separate role mismatch, missing resume coverage of known skills, and missing evidence. UNVERIFIED is not proof the candidate lacks the skill.
 4. Choose one resume action using the table above. Prefer REUSE_EXISTING when changes would be cosmetic or unsupported.
 5. If TAILOR_RECOMMENDED and generation is authorized, follow the mandatory authoring route in SKILL.md and [authoring-and-pdf.md](authoring-and-pdf.md): copy the candidate's LaTeX project or the exact bundled `assets/latex/default.tex` (another original source only if explicitly selected). Never overwrite the master.
-6. For PDF-only input, disclose the default layout; request source or approval if a different original design must be preserved. Prepare the edited .tex even without a compiler; follow [TeX environment setup](tex-environment.md) and attempt authorized installation before declaring PDF production blocked. Report BLOCKED / NOT RUN or FAILED / FAIL; never switch to a substitute renderer.
+6. For PDF-only input, disclose the default layout; request source or approval if a different original design must be preserved. Follow [TeX environment setup](tex-environment.md) for compilation and source-only handoff.
 7. Run available PDF diagnostics (`audit_pdf.py`) and geometry checks (`visual_qa.py`) on the selected final artifact. Mark unavailable checks NOT RUN. Text extraction alone is not visual PASS.
-8. Produce a handoff summary with the action, evidence map highlights, actual edited source and compiler result, validation statuses (including `pdf_geometry` and `visual_inspection`), change log (or empty), unresolved questions, and an explicit note that application submission requires human approval.
+8. Produce a handoff summary with the action, role fit, evidence map highlights, actual edited source and compiler result, validation statuses (including `pdf_geometry` and `visual_inspection`), change log (or empty), unresolved questions, and an explicit note that application submission requires human approval.
 
 ## Safety rules
 

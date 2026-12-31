@@ -26,19 +26,30 @@ def latex_env(base=None):
 
 def compile_error_hint(output):
     """Only return fixed diagnostics. TeX messages can include resume text."""
+    hints = (
+        ("Undefined control sequence", "Undefined control sequence"),
+        ("Missing $ inserted", "Missing $ inserted; check for an unescaped _ or ^"),
+        ("Misplaced alignment tab", "Misplaced alignment tab; check for an unescaped &"),
+        ("Extra alignment tab", "Extra alignment tab; check for an unescaped &"),
+        ("You can't use `macro parameter", "Unexpected macro parameter; check for an unescaped #"),
+        ("Illegal parameter number", "Unexpected macro parameter; check for an unescaped #"),
+        ("File ended while scanning", "Unclosed argument; check for an unescaped % or a missing }"),
+        ("Paragraph ended before", "Unclosed argument; check for an unescaped % or a missing }"),
+        ("I can't write on file", "Cannot write an auxiliary file; check \\include paths"),
+        ("Package fontspec Error", "Font configuration error"),
+        ("Emergency stop", "Emergency stop"),
+    )
     for line in output.splitlines():
-        error = re.match(r"^(?:!|.+:\d+:)\s*(.*)", line.strip())
+        error = re.match(r"^(?:!|.+?:(\d+):)\s*(.*)", line.strip())
         if not error:
             continue
-        message = error.group(1)
-        for known in ("Undefined control sequence", "Missing $ inserted",
-                      "Extra alignment tab", "Runaway argument", "Emergency stop"):
+        number, message = error.groups()
+        where = f" (line {number})" if number else ""
+        for known, hint in hints:
             if message.startswith(known):
-                return known
+                return hint + where
         if message.startswith("LaTeX Error: File") and "not found" in message:
-            return "Missing LaTeX file or package"
-        if message.startswith("Package fontspec Error"):
-            return "Font configuration error"
+            return "Missing LaTeX file or package" + where
     return "inspect locally using the approved toolchain"
 
 
@@ -64,6 +75,10 @@ def render_latex_resume(source, output_pdf, *, engine, trusted_source=False,
     # Temporary build directory on the destination filesystem for atomic publication.
     # CWD remains the copied project directory so relative assets resolve.
     with tempfile.TemporaryDirectory(prefix=".latex-build-", dir=output_pdf.parent) as work:
+        # \include writes sub/name.aux, so mirror source folders in the build directory.
+        for part in source.parent.rglob("*.tex"):
+            (Path(work) / part.parent.relative_to(source.parent)).mkdir(
+                parents=True, exist_ok=True)
         cmd = [executable, "-no-shell-escape", "-interaction=nonstopmode",
                "-halt-on-error", "-file-line-error", "-output-directory=" + work,
                "./" + source.name]
