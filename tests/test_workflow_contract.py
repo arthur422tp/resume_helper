@@ -74,7 +74,6 @@ class WorkflowContractTests(unittest.TestCase):
     def test_later_phase_scripts_and_authoring_reference_exist(self):
         skill_text = (SKILL / "SKILL.md").read_text(encoding="utf-8")
         self.assertIn("references/authoring-and-pdf.md", skill_text)
-        self.assertIn("visual_qa.py", skill_text)
         self.assertIn("legacy/render_markdown_resume.py", skill_text)
         self.assertFalse((SKILL / "scripts/render_markdown_resume.py").exists())
         for rel in (
@@ -88,6 +87,7 @@ class WorkflowContractTests(unittest.TestCase):
             encoding="utf-8"
         )
         for token in (
+            "visual_qa.py",
             "prepare_authoring_copy",
             "NOT RUN",
             "pdf_geometry",
