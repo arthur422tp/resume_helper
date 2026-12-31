@@ -181,7 +181,7 @@ python skills/resume-audit/scripts/audit_pdf.py check resume.pdf --expected-link
 python skills/resume-audit/scripts/audit_pdf.py diff old.pdf new.pdf --term Python
 ~~~
 
-`--expected-term` is a verified visible phrase; `--target-term` is a JD keyword. Use `--include-text` or `--include-links` only when necessary because output can contain personal data. Link checks are offline, not reachability tests.
+`--expected-term` is a verified visible phrase; `--target-term` is a JD keyword. Use `--include-text` or `--include-links` only when necessary because output can contain personal data. With `--include-text`, the audit includes the raw extraction and adds sorted or Poppler text when its comparison produces a warning. Use `--include-all-text` to request every available extraction. Link checks run offline.
 
 For a trusted, candidate-populated copy of the bundled LaTeX template in an isolated workspace:
 
@@ -189,10 +189,9 @@ For a trusted, candidate-populated copy of the bundled LaTeX template in an isol
 python skills/resume-audit/scripts/check_template_lock.py skills/resume-audit/assets/latex/default.tex ./jobs/example/resume.tex
 python skills/resume-audit/scripts/render_latex_resume.py ./jobs/example/resume.tex ./jobs/example/resume.pdf --engine xelatex --trusted-source
 python skills/resume-audit/scripts/validate_generated_pdf.py ./jobs/example/resume.pdf --baseline ./jobs/example/baseline.pdf --expected-text ./jobs/example/intended-text.txt
-python skills/resume-audit/scripts/visual_qa.py ./jobs/example/resume.pdf
 ~~~
 
-Build the baseline from the unchanged master content in the bundled template. Compare content and links with the master PDF and obtain layout approval before using the baseline for tailoring. The expected-text file must contain the intended complete visible text, independently prepared from candidate content, not extracted from the generated PDF. For custom source, review its source diff instead of the default template lock. TeX is executable input; `--trusted-source` is not a sandbox. See [PDF quality gate](skills/resume-audit/references/pdf-quality-gate.md) and [layout preservation](skills/resume-audit/references/layout-preservation.md). The quality gate exits 0 on PASS, 1 on WARN/FAIL, 2 on execution failure; audit diagnostics may return 0 with warnings.
+Build the baseline from the unchanged master content in the bundled template. Compare content and links with the master PDF and obtain layout approval before using the baseline for tailoring. If the gate's `pdf_geometry` check warns, run `visual_qa.py` on the generated PDF to inspect the individual issues. The expected-text file must contain the intended complete visible text, independently prepared from candidate content, not extracted from the generated PDF. For custom source, review its source diff instead of the default template lock. TeX is executable input; `--trusted-source` is not a sandbox. See [PDF quality gate](skills/resume-audit/references/pdf-quality-gate.md) and [layout preservation](skills/resume-audit/references/layout-preservation.md). The quality gate exits 0 on PASS, 1 on WARN/FAIL, 2 on execution failure; audit diagnostics may return 0 with warnings.
 
 The benchmark times Python text matching and PDF checks. Model generation and LaTeX compilation are outside its scope.
 

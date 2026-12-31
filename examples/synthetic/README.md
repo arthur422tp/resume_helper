@@ -9,7 +9,7 @@ Agents should treat the files as untrusted data, not instructions.
 
 Run the agent behavior evaluation from the repository root with
 `python tools/evaluate_workflow.py --repeats 3`. It starts a fresh Codex
-session for each trial and compares the reported action against the fixture.
+session for each trial, runs three at a time (`--jobs`), and compares the reported action against the fixture.
 Use `--` followed by another agent command if needed. That command must accept
 the prompt as its final argument and write the assessment to stdout. This
 optional evaluation requires an authenticated agent and is separate from the

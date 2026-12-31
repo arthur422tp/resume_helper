@@ -173,7 +173,7 @@ python skills/resume-audit/scripts/audit_pdf.py check resume.pdf --expected-link
 python skills/resume-audit/scripts/audit_pdf.py diff old.pdf new.pdf --term Python
 ~~~
 
-`--expected-term` 是確認可見的詞組；`--target-term` 是 JD 目標關鍵字。僅在需要時開啟 `--include-text` 或 `--include-links`，避免不必要的個資輸出。連結檢查不會測試網站可達性。
+`--expected-term` 是確認可見的詞組；`--target-term` 是 JD 目標關鍵字。僅在需要時開啟 `--include-text` 或 `--include-links`，避免不必要的個資輸出。`--include-text` 提供原始擷取文字，並在比對出現警告時附上排序版或 Poppler 版本。要取得所有可用的擷取版本，請使用 `--include-all-text`。連結檢查在本機執行。
 
 針對已填寫求職者資料的可信任預設模板副本，在隔離工作區執行：
 
@@ -181,10 +181,9 @@ python skills/resume-audit/scripts/audit_pdf.py diff old.pdf new.pdf --term Pyth
 python skills/resume-audit/scripts/check_template_lock.py skills/resume-audit/assets/latex/default.tex ./jobs/example/resume.tex
 python skills/resume-audit/scripts/render_latex_resume.py ./jobs/example/resume.tex ./jobs/example/resume.pdf --engine xelatex --trusted-source
 python skills/resume-audit/scripts/validate_generated_pdf.py ./jobs/example/resume.pdf --baseline ./jobs/example/baseline.pdf --expected-text ./jobs/example/intended-text.txt
-python skills/resume-audit/scripts/visual_qa.py ./jobs/example/resume.pdf
 ~~~
 
-請先用內建範本和母版的原始內容編譯基準 PDF，與母版比對內容及連結，取得新版型核准後再用它驗證客製化版本。預期文字檔須根據求職者內容獨立整理完整的可見文字，不得從生成 PDF 反向抽取。自訂來源以 Source Diff 取代內建模板鎖。TeX 是可執行輸入，`--trusted-source` 不是 Sandbox。詳見 [PDF 品質門檻](skills/resume-audit/references/pdf-quality-gate.md) 與 [版型保留](skills/resume-audit/references/layout-preservation.md)。品質門檻 Exit Code：0 為 PASS、1 為 WARN/FAIL、2 為執行失敗；一般稽核有警告時仍可能回傳 0。
+若 `pdf_geometry` 出現警告，請執行 `visual_qa.py` 檢查個別問題。請先用內建範本和母版的原始內容編譯基準 PDF，與母版比對內容及連結，取得新版型核准後再用它驗證客製化版本。預期文字檔須根據求職者內容獨立整理完整的可見文字，不得從生成 PDF 反向抽取。自訂來源以 Source Diff 取代內建模板鎖。TeX 是可執行輸入，`--trusted-source` 不是 Sandbox。詳見 [PDF 品質門檻](skills/resume-audit/references/pdf-quality-gate.md) 與 [版型保留](skills/resume-audit/references/layout-preservation.md)。品質門檻 Exit Code：0 為 PASS、1 為 WARN/FAIL、2 為執行失敗；一般稽核有警告時仍可能回傳 0。
 
 以下基準測試量測 Python 文字比對與 PDF 檢查耗時，模型改寫履歷及 LaTeX 編譯耗時另計。
 
