@@ -191,10 +191,15 @@ def parse_expected_link(value, actual_uris=()):
 
 
 def validate(pdf, baseline, expected_text, *, expected_terms=(), expected_links=(),
-             allowed_removed_links=()):
+             allowed_removed_links=(), check_baseline_numbers=False):
+    if "\f" in expected_text:
+        return {"status": "FAIL", "submission_ready": False,
+                "error": "expected_text_contains_form_feed",
+                "note": "Remove page separators and prepare the complete reference "
+                        "independently from the edited source."}
     current = snapshot(pdf)
     text, uris, sizes, fonts, unembedded = current
-    _, old_uris, old_sizes, old_fonts, _ = current if pdf == baseline else snapshot(baseline)
+    old_text, old_uris, old_sizes, old_fonts, _ = current if pdf == baseline else snapshot(baseline)
     pop, parser_status, reason = independent(pdf)
     primary = fidelity(expected_text, text)
     secondary = fidelity(expected_text, pop) if pop is not None else {"status": parser_status}
@@ -253,10 +258,17 @@ def validate(pdf, baseline, expected_text, *, expected_terms=(), expected_links=
                 or expected_terms]
     status = ("FAIL" if "FAIL" in statuses else "WARN"
               if any(s != "PASS" for s in statuses) else "PASS")
-    return {"status": status, "checks": checks, "visual_inspection": "NOT RUN",
-            "evidence_validation": "NOT RUN", "submission_ready": False,
-            "ready_for_visual_review": status == "PASS",
-            "note": "Heuristic preflight only; visual, semantic and user approval remain mandatory."}
+    report = {"status": status, "checks": checks, "visual_inspection": "NOT RUN",
+              "evidence_validation": "NOT RUN", "submission_ready": False,
+              "ready_for_visual_review": status == "PASS",
+              "note": "Heuristic preflight only; visual, semantic and user approval remain mandatory."}
+    if check_baseline_numbers:
+        added = number_tokens(text) - number_tokens(old_text)
+        report["advisories"] = {
+            "numbers_vs_baseline": {"status": "WARN" if added else "PASS",
+                                    "new_count": sum(added.values())}
+        }
+    return report
 
 
 def main(argv=None):
@@ -273,13 +285,16 @@ def main(argv=None):
                         metavar=("LABEL", "URI"), help="require this label and URI as separate arguments")
     parser.add_argument("--allow-removed-link", action="append", default=[], metavar="URI",
                         help="baseline link target whose removal the candidate approved")
+    parser.add_argument("--check-baseline-numbers", action="store_true",
+                        help="report additional numeric tokens as a nonblocking advisory")
     args = parser.parse_args(argv)
     try:
         result = validate(args.pdf, args.baseline,
                           Path(args.expected_text).read_text(encoding="utf-8"),
                           expected_terms=args.expected_term,
                           expected_links=args.expected_link + args.expected_link_pair,
-                          allowed_removed_links=args.allow_removed_link)
+                          allowed_removed_links=args.allow_removed_link,
+                          check_baseline_numbers=args.check_baseline_numbers)
     except Exception as exc:
         print(json.dumps({"status": "NOT RUN", "error": type(exc).__name__,
                           "submission_ready": False}))

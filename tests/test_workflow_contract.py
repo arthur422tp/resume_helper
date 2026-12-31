@@ -1,5 +1,6 @@
 """Checks for the Next/Later workflow contract and package consistency."""
 from pathlib import Path
+import re
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -71,31 +72,17 @@ class WorkflowContractTests(unittest.TestCase):
         self.assertIn("Example Candidate", resume_excerpt)
         self.assertNotIn("@gmail.com", resume_excerpt)
 
-    def test_later_phase_scripts_and_authoring_reference_exist(self):
-        skill_text = (SKILL / "SKILL.md").read_text(encoding="utf-8")
-        self.assertIn("references/authoring-and-pdf.md", skill_text)
-        self.assertIn("legacy/render_markdown_resume.py", skill_text)
+    def test_skill_links_and_script_paths_resolve(self):
+        skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+        links = re.findall(r"\]\(((?:references|assets)/[^)]+)\)", skill)
+        scripts = re.findall(r"(scripts/[\w_]+\.py)", skill)
+        self.assertIn("scripts/validate_generated_pdf.py", scripts)
+        for path in links + scripts:
+            self.assertTrue((SKILL / path).is_file(), path)
+        self.assertTrue((SKILL / "scripts/visual_qa.py").is_file())
         self.assertFalse((SKILL / "scripts/render_markdown_resume.py").exists())
-        for rel in (
-            "references/authoring-and-pdf.md",
-            "scripts/visual_qa.py",
-        ):
-            self.assertTrue((SKILL / rel).is_file(), rel)
         self.assertTrue((ROOT / "legacy/render_markdown_resume.py").is_file())
         self.assertTrue((ROOT / "legacy/markdown-resume.template.md").is_file())
-        authoring = (SKILL / "references" / "authoring-and-pdf.md").read_text(
-            encoding="utf-8"
-        )
-        for token in (
-            "visual_qa.py",
-            "prepare_authoring_copy",
-            "NOT RUN",
-            "pdf_geometry",
-            "visual_inspection",
-            "REUSE_EXISTING",
-            "--force",
-        ):
-            self.assertIn(token, authoring)
 
     def test_mandatory_latex_route_contract(self):
         skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")

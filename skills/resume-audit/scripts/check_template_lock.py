@@ -1,4 +1,4 @@
-"""Check unchanged bytes outside the bundled template's editable region.
+"""Check protected template bytes or the preamble of a custom LaTeX entry file.
 
 A source-diff guard plus a small editable-command denylist. Not a TeX sandbox
 or visual equivalence check.
@@ -44,8 +44,38 @@ def editable_bytes(path):
 def forbidden_editable_commands(path):
     return sorted({m.group(0).decode("ascii") for m in _FORBIDDEN.finditer(editable_bytes(path))})
 
+# Consume comments and control sequences so a commented command or an escaped
+# percent sign is not mistaken for the document boundary.
+_TEX_TOKEN = re.compile(
+    rb"(?P<document>\\begin[ \t\r\n]*\{document\})|\\(?:[A-Za-z@]+|[^\r\n])|%[^\r\n]*"
+)
+
+
+def _preamble(source):
+    markers = [token for token in _TEX_TOKEN.finditer(source) if token["document"]]
+    if len(markers) != 1:
+        raise ValueError("expected one unambiguous document boundary in the main .tex file")
+    return source[:markers[0].end()]
+
+
+def _check_custom(original, revised):
+    before, after = _preamble(original), _preamble(revised)
+    changed = before != after
+    return {
+        "status": "FAIL" if changed else "PASS",
+        "mode": "custom_preamble",
+        "protected_sha256": [hashlib.sha256(before).hexdigest()],
+        "issues": ["preamble_changed"] if changed else [],
+        "note": "Entry-file preamble only. Review the document body and other project files.",
+    }
+
 
 def check(original, revised):
+    original_source = Path(original).read_bytes()
+    revised_source = Path(revised).read_bytes()
+    if not any(marker in source for source in (original_source, revised_source)
+               for marker in (BEGIN, END)):
+        return _check_custom(original_source, revised_source)
     before = protected_parts(original)
     after = protected_parts(revised)
     issues = []
@@ -70,7 +100,8 @@ def main():
     try:
         report = check(args.original, args.revised)
     except (OSError, ValueError):
-        print(json.dumps({"status": "FAIL", "error": "invalid source or markers"}))
+        print(json.dumps({"status": "FAIL", "error": "invalid source or markers",
+                          "note": "Supply the template or an unambiguous main .tex file."}))
         return 2
     print(json.dumps(report, indent=2))
     return 0 if report["status"] == "PASS" else 1
