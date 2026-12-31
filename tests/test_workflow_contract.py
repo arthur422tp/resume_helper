@@ -88,11 +88,12 @@ class WorkflowContractTests(unittest.TestCase):
         skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
         for token in ("Mandatory authoring route", "DEFAULT_LATEX", "CUSTOM_LATEX",
                       "assets/latex/default.tex", "references/tex-environment.md",
-                      "legacy/render_markdown_resume.py", "compiler command"):
+                      "legacy/render_markdown_resume.py"):
             self.assertIn(token, skill)
         authoring = (SKILL / "references/authoring-and-pdf.md").read_text(encoding="utf-8")
         self.assertIn("(tex-environment.md)", authoring)
         self.assertIn("never a final resume", authoring)
+        self.assertIn("compiler command", authoring)
         self.assertTrue((SKILL / "assets/latex/default.tex").is_file())
 
     def test_tex_setup_before_source_only_handoff(self):
