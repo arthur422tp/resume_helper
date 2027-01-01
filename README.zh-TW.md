@@ -55,7 +55,7 @@
 
 **確認後，直接請 Agent 產生 PDF**
 
-> 請把我同意的修改套用到原版履歷的副本。如果我提供了 LaTeX 專案，請沿用原版型，否則使用內建模板。完成編譯和檢查後，交付修改後的原始檔、成功產出的 PDF、修改摘要和需要我確認的地方。由我自己投遞。
+> 請把我同意的修改套用到原版履歷的副本。如果我提供了 LaTeX 專案，請沿用原版型。如果只有 PDF，請先用內建模板和未修改的母版內容產生基準 PDF，等我確認新版型後再進行客製化。完成編譯和檢查後，交付修改後的原始檔、成功產出的 PDF、修改摘要和需要我確認的地方。由我自己投遞。
 
 <a id="install"></a>
 ## 安裝
@@ -169,11 +169,13 @@ sudo apt-get install -y texlive-xetex texlive-latex-recommended texlive-lang-chi
 
 ~~~bash
 python skills/resume-audit/scripts/audit_pdf.py check resume.pdf --expected-term "AI Engineer" --target-term Kubernetes
-python skills/resume-audit/scripts/audit_pdf.py check resume.pdf --expected-link "Portfolio=https://example.com/profile"
+python skills/resume-audit/scripts/audit_pdf.py check resume.pdf --expected-link-pair "example.com/profile" "https://example.com/profile"
 python skills/resume-audit/scripts/audit_pdf.py diff old.pdf new.pdf --term Python
 ~~~
 
-`--expected-term` 是確認可見的詞組；`--target-term` 是 JD 目標關鍵字。僅在需要時開啟 `--include-text` 或 `--include-links`，避免不必要的個資輸出。`--include-text` 提供原始擷取文字，並在比對出現警告時附上排序版或 Poppler 版本。要取得所有可用的擷取版本，請使用 `--include-all-text`。連結檢查在本機執行。
+`--expected-term` 是確認可見的詞組；`--target-term` 是 JD 目標關鍵字。僅在需要時開啟 `--include-text` 或 `--include-links`，避免不必要的個資輸出。`--include-text` 提供原始擷取文字，並在比對出現警告時附上排序版或 Poppler 版本。要取得所有可用的擷取版本，請使用 `--include-all-text`。連結檢查可離線執行。
+
+`--expected-link-pair` 的第一個參數是 PDF 頁面上實際顯示的文字，第二個是連結目標。`validate_generated_pdf.py` 會自動核對基準 PDF 中的顯示文字與連結目標，無須重複指定。
 
 針對已填寫求職者資料的可信任預設模板副本，在隔離工作區執行：
 
@@ -181,7 +183,10 @@ python skills/resume-audit/scripts/audit_pdf.py diff old.pdf new.pdf --term Pyth
 python skills/resume-audit/scripts/check_template_lock.py skills/resume-audit/assets/latex/default.tex ./jobs/example/resume.tex
 python skills/resume-audit/scripts/render_latex_resume.py ./jobs/example/resume.tex ./jobs/example/resume.pdf --engine xelatex --trusted-source
 python skills/resume-audit/scripts/validate_generated_pdf.py ./jobs/example/resume.pdf --baseline ./jobs/example/baseline.pdf --expected-text ./jobs/example/intended-text.txt
+python skills/resume-audit/scripts/audit_pdf.py check ./jobs/example/resume.pdf
 ~~~
+
+即使自動檢查全部通過，仍請逐頁檢視產出的 PDF，對照基準版確認字型、間距和排版。
 
 若 `pdf_geometry` 出現警告，請執行 `visual_qa.py` 檢查個別問題。請先用內建範本和母版的原始內容編譯基準 PDF，與母版比對內容及連結，取得新版型核准後再用它驗證客製化版本。預期文字檔須根據求職者內容獨立整理完整的可見文字，不得從生成 PDF 反向抽取。自備 LaTeX 可用 `check_template_lock.py` 比對兩份主 `.tex` 檔的前置區，仍需審閱整個專案的差異。若要另行檢查基準版未出現的數字，可加 `--check-baseline-numbers`，提示結果不影響品質門檻的判定。TeX 是可執行輸入，`--trusted-source` 不是 Sandbox。詳見 [PDF 品質門檻](skills/resume-audit/references/pdf-quality-gate.md) 與 [版型保留](skills/resume-audit/references/layout-preservation.md)。品質門檻 Exit Code：0 為 PASS、1 為 WARN/FAIL、2 為執行失敗；一般稽核有警告時仍可能回傳 0。
 
