@@ -63,7 +63,7 @@ The candidate can substantiate API operations. Experience serving ML models stil
 
 **Ready to create the PDF?**
 
-> Apply the approved edits to a copy of my master resume. Use my original LaTeX project if attached, otherwise use the bundled template. Compile and check the PDF. Return the edited source, the PDF if available, a short change log and anything I should review. Leave submission to me.
+> Apply the approved edits to a copy of my master resume. Use my original LaTeX project if attached. If I provide only a PDF, use the bundled template to compile a baseline PDF with the unchanged master content and wait for my layout approval before tailoring. Compile and check the PDF. Return the edited source, the PDF if available, a short change log and anything I should review. Leave submission to me.
 
 <a id="install"></a>
 ## Install
@@ -177,11 +177,13 @@ From the repository root:
 
 ~~~bash
 python skills/resume-audit/scripts/audit_pdf.py check resume.pdf --expected-term "AI Engineer" --target-term Kubernetes
-python skills/resume-audit/scripts/audit_pdf.py check resume.pdf --expected-link "Portfolio=https://example.com/profile"
+python skills/resume-audit/scripts/audit_pdf.py check resume.pdf --expected-link-pair "example.com/profile" "https://example.com/profile"
 python skills/resume-audit/scripts/audit_pdf.py diff old.pdf new.pdf --term Python
 ~~~
 
 `--expected-term` is a verified visible phrase; `--target-term` is a JD keyword. Use `--include-text` or `--include-links` only when necessary because output can contain personal data. With `--include-text`, the audit includes the raw extraction and adds sorted or Poppler text when its comparison produces a warning. Use `--include-all-text` to request every available extraction. Link checks run offline.
+
+For `--expected-link-pair`, pass the exact text visible on the page first and the destination URL second. `validate_generated_pdf.py` automatically checks label and URL pairs from the baseline PDF, so you can omit those pairs.
 
 For a trusted, candidate-populated copy of the bundled LaTeX template in an isolated workspace:
 
@@ -189,7 +191,10 @@ For a trusted, candidate-populated copy of the bundled LaTeX template in an isol
 python skills/resume-audit/scripts/check_template_lock.py skills/resume-audit/assets/latex/default.tex ./jobs/example/resume.tex
 python skills/resume-audit/scripts/render_latex_resume.py ./jobs/example/resume.tex ./jobs/example/resume.pdf --engine xelatex --trusted-source
 python skills/resume-audit/scripts/validate_generated_pdf.py ./jobs/example/resume.pdf --baseline ./jobs/example/baseline.pdf --expected-text ./jobs/example/intended-text.txt
+python skills/resume-audit/scripts/audit_pdf.py check ./jobs/example/resume.pdf
 ~~~
+
+Even if all automated checks pass, inspect every rendered page and compare fonts, spacing and layout with the baseline.
 
 Build the baseline from the unchanged master content in the bundled template. Compare content and links with the master PDF and obtain layout approval before using the baseline for tailoring. If the gate's `pdf_geometry` check warns, run `visual_qa.py` on the generated PDF to inspect the individual issues. The expected-text file must contain the intended complete visible text, independently prepared from candidate content, not extracted from the generated PDF. For custom LaTeX, compare the two main `.tex` files with `check_template_lock.py` and review the full project diff. Pass `--check-baseline-numbers` to report additional numeric tokens without changing the gate result. TeX is executable input; `--trusted-source` is not a sandbox. See [PDF quality gate](skills/resume-audit/references/pdf-quality-gate.md) and [layout preservation](skills/resume-audit/references/layout-preservation.md). The quality gate exits 0 on PASS, 1 on WARN/FAIL, 2 on execution failure; audit diagnostics may return 0 with warnings.
 
