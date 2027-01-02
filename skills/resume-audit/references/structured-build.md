@@ -52,6 +52,8 @@ Each bullet accepts one edit and one move. Omit text for emphasis alone. Supply 
 
 The reader accepts the bundled header and one block macro per line, with simple escaped text, supported emphasis and simple links outside bullets. For unsupported macros, linked bullets, ambiguous emphasis or structural changes, use the [controlled manual workflow](authoring-and-pdf.md). Never strip unsupported content to force a build.
 
+For reusable evidence across applications, [cross-version fact review](fact-review.md) supports a facts registry in place of the single-edit ledger.
+
 ### Numeric evidence
 
 A rewrite of a bullet containing digits before or after the edit requires a fact_id on that edit and a separate ledger path at the manifest root, for example `"ledger": "approved.json"`. The private ledger maps that fact_id to an independently approved record like this one.

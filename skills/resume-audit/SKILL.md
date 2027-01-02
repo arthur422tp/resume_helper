@@ -11,7 +11,7 @@ description: >-
   then verify compilation. Preserve inline emphasis and tailor highlights to the role. Never substitute a different renderer. Also applies to 履歷審查、ATS 檢查、履歷版本比較與職缺匹配.
 compatibility: Python 3.10+ and PyMuPDF for scripted PDF checks; optional Poppler pdftotext. Default PDF generation requires XeLaTeX and template fonts; authorized dependency setup may be needed. Source-only delivery if setup is blocked.
 metadata:
-  version: "0.5.0"
+  version: "0.6.0"
 ---
 
 # Resume audit
@@ -28,6 +28,8 @@ metadata:
 Use the [review rubric](references/review-rubric.md) for quick-review, full-audit and regression-check. Read [ATS compatibility](references/ats-compatibility.md) for full-audit and ats-check, and [evidence validation](references/evidence-validation.md) for factual or technical claims. Default to full-audit when the scope is unspecified. Ask for the resume if it is missing.
 
 Run `python scripts/audit_pdf.py check FILE --include-text` for PDFs or `python scripts/audit_pdf.py diff OLD NEW` for comparisons. Run from the installed skill directory with absolute input paths and Python 3.10+ with PyMuPDF. Use `--expected-term` for verified visible phrases, `--target-term` for JD vocabulary and `--expected-link-pair LABEL URI` for known link associations. Link checking is offline. Request `--include-links` only for inspection that needs the targets. Use available PDF tools if the script cannot run and report what was inspected.
+
+When a private fact registry is available, follow [cross-version fact review](references/fact-review.md) for comparisons and authorized builds. Review pending changes against the underlying sources. Report fact consistency, semantic review and untracked scope separately. Never manufacture approvals or silently retry a failed check without the registry.
 
 Compare extraction with rendered pages. Inspect every page for full-audit or ats-check when possible. Check merged words, layout, links and alternate extractions. For revisions, compare both content and evidence, including changes to dates, metrics, scope or ownership. Use the [audit report](assets/audit-report-template.md) for comprehensive reviews. Cite the location or evidence for each material finding, redact contact details where possible and suggest truthful edits. Mark unavailable checks NOT RUN.
 

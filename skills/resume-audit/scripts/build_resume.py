@@ -1,6 +1,7 @@
 """Review a decision or build one authorized resume in a fresh private directory."""
 import argparse
 from collections import Counter
+from copy import deepcopy
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -8,6 +9,8 @@ import subprocess
 import sys
 
 import audit_pdf
+import evidence_review as evidence
+from evidence_review import read_json
 import check_template_lock as lock
 import render_latex_resume as compiler
 from resume_edits import TEMPLATE, PlanError, apply, parse, require
@@ -34,15 +37,8 @@ def decision(data):
     return {"role_fit": fit, "resume_action": action, "workflow_status": status}
 
 
-def read_json(path):
-    def unique(pairs):
-        require(len(dict(pairs)) == len(pairs), "duplicate JSON keys")
-        return dict(pairs)
-    return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique)
-
-
-def prepare(data, root, out, report):
-    common = {"decision", "source", "baseline", "expected_terms", "output", "route"}
+def prepare(data, root, out, report, registry):
+    common = {"decision", "source", "baseline", "expected_terms", "output", "route", "facts", "previous_text", "review"}
     custom = {"original", "engine", "expected_text"}
     allowed = custom if data["route"] == "CUSTOM_LATEX" else {"plan", "ledger"}
     require(set(data) <= common | allowed, "unexpected build field")
@@ -54,21 +50,30 @@ def prepare(data, root, out, report):
         expected = (root / data["expected_text"]).read_text(encoding="utf-8")
         require(expected.strip() and "\f" not in expected, "invalid reference")
         report["project_diff"] = "REVIEW REQUIRED"
-        return source, data["engine"], expected, []
+        return source, data["engine"], expected, [], None
 
     require(data["route"] == "DEFAULT_LATEX",
             "use bundled template")
     report["template_lock"] = lock.check(TEMPLATE, source)
     require(report["template_lock"]["status"] == "PASS", "modified template")
-    plan = data["plan"]
-    evidence = read_json(root / data["ledger"]) if "ledger" in data else {}
-    revised, expected, links, changes = apply(source.read_bytes(), plan, evidence)
+    plan = deepcopy(data["plan"])
+    raw = source.read_bytes()
+    previous = None
+    if registry:
+        require("ledger" not in data, "choose either facts or legacy ledger")
+        require(len(raw) <= 250_000, "oversized template")
+        require(sha256(raw).hexdigest() == plan["sha256"], "stale source")
+        _, _, bullets, previous, _ = parse(raw.decode("utf-8"))
+        approvals = registry.approvals(bullets, plan)
+    else:
+        approvals = read_json(root / data["ledger"]) if "ledger" in data else {}
+    revised, expected, links, changes = apply(raw, plan, approvals)
     report["changes"] = changes
     edited = out / "resume.tex"
     edited.write_bytes(revised.encode("utf-8"))
     (out / "expected.txt").write_text(expected, encoding="utf-8")
     report["template_lock"] = lock.check(TEMPLATE, edited)
-    return edited, "xelatex", expected, links
+    return edited, "xelatex", expected, links, previous
 
 
 def run(data, root, report, *, authorized=False, trusted=False, decide_only=False):
@@ -91,9 +96,27 @@ def run(data, root, report, *, authorized=False, trusted=False, decide_only=Fals
     out = root / data["output"]
     out.mkdir(mode=0o700)
     report.update(status="FAIL", workflow_status="FAILED", stage="prepare")
-    source, engine, expected, links = prepare(data, root, out, report)
+    registry = evidence.Registry(read_json(root / data["facts"])) if "facts" in data else None
+    require(registry or not {"review", "previous_text"}.intersection(data), "facts required")
+    source, engine, expected, links, previous = prepare(data, root, out, report, registry)
     require(report["template_lock"]["status"] == "PASS", "template mismatch")
     report["route"] = data["route"]
+    if registry:
+        report["stage"] = "evidence"
+        if "previous_text" in data:
+            require(previous is None, "compare other default versions with evidence_review.py")
+            previous = (root / data["previous_text"]).read_text(encoding="utf-8")
+        require(previous, "custom route requires previous_text")
+        comparison, protected = registry.compare(previous, expected)
+        if "review" in data:
+            evidence.review(comparison, read_json(root / data["review"]))
+        evidence.save(comparison, out / "evidence.json")
+        report["fact_consistency"] = comparison["fact_consistency"]
+        report["semantic_review"] = comparison["semantic_review"]
+        if comparison["status"] == "FAIL":
+            report["next_action"] = "RESOLVE_EVIDENCE"
+            return out
+        terms = list(dict.fromkeys(terms + protected))
     pdf = out / "resume.pdf"
     report["stage"] = "compile"
     report["build"] = "FAIL"
@@ -116,6 +139,8 @@ def run(data, root, report, *, authorized=False, trusted=False, decide_only=Fals
     report.update(status=verdict, workflow_status="FAILED" if verdict == "FAIL" else "COMPLETED",
                   stage="complete", next_action="VISUAL_AND_EVIDENCE_REVIEW" if verdict == "PASS"
                   else "REVIEW_DIAGNOSTICS")
+    if verdict == "PASS" and report["semantic_review"] == "PENDING":
+        report["next_action"] = "SEMANTIC_AND_VISUAL_REVIEW"
     return out
 
 
@@ -129,7 +154,8 @@ def main(argv=None):
     parser.add_argument("--trusted-source", action="store_true")
     args = parser.parse_args(argv)
     report = dict.fromkeys(("build", "template_lock", "pdf_geometry", "quality_gate",
-                            "audit", "visual_inspection", "evidence_validation"), "NOT RUN")
+                            "audit", "visual_inspection", "fact_consistency",
+                            "semantic_review", "evidence_validation"), "NOT RUN")
     report.update(submission_ready=False, stage="input")
     try:
         if args.inspect:
