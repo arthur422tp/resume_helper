@@ -165,6 +165,8 @@ sudo apt-get install -y texlive-xetex texlive-latex-recommended texlive-lang-chi
 <details>
 <summary>直接執行 PDF 檢查、編譯和測試</summary>
 
+已授權的履歷微調可參考[結構化編輯與建置指南](skills/resume-audit/references/structured-build.md)。使用已核准且填好資料的內建模板時，只要指定要修改的條目，程式就會產生完整預期文字與連結，並一次完成編譯和檢查。自訂 LaTeX 專案仍須另外準備預期文字。
+
 從 Repository 根目錄執行：
 
 ~~~bash
