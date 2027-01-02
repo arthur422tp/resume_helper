@@ -1,6 +1,6 @@
 # Product direction: PDF-first, agent-native resume management
 
-**Status:** Current functionality and future design direction. v0.4.5 supports resume audit, job matching, authorized LaTeX tailoring and PDF preflight.
+**Status:** Current functionality and future design direction. v0.5.0 supports resume audit, job matching, structured bullet edits for the populated default template, authorized LaTeX builds and PDF preflight.
 
 ## 1. Product goal
 
@@ -102,7 +102,7 @@ See [Candidate data model](CANDIDATE_DATA_MODEL.md) and [Agent integration contr
 
 | Phase | Scope | Completion evidence |
 | --- | --- | --- |
-| Current: v0.4.5 | PDF diagnostics, evidence-based audit, JD matching, prepare-resume-for-job, default LaTeX smoke compile | Existing skill and tested PDF/LaTeX scripts |
+| Current: v0.5.0 | PDF diagnostics, evidence-based audit, JD matching, prepare-resume-for-job, decision checks, structured edits and build reports | Existing skill and tested PDF/LaTeX scripts |
 | Released in v0.4.x | Agent workflow contract, candidate profile/evidence templates, and explicit reuse-vs-tailor decision | Documentation, synthetic examples and unit/contract tests; native-host invocation checks remain deferred |
 | Later (partially implemented) | Extend source toolchains and layout regression checks | LaTeX rendering and PDF geometry checks are available. Visual inspection is performed by the agent |
 | Future | Optional application-package handoff and deeper integrations | User-approved workflow tests; MCP/API only if justified by a concrete limitation |
