@@ -37,6 +37,8 @@ Use [JD matching](references/jd-matching.md) and [evidence validation](reference
 
 For prepare-resume-for-job, follow the [resume action](references/resume-action.md) rules. **Before choosing an action, list the supported edits that would help for this job: a summary or wording that points at a different role, or strong evidence that sits below weaker evidence.** An empty list is valid. Return one of REUSE_EXISTING, TAILOR_RECOMMENDED or NEEDS_CANDIDATE_INPUT, plus role fit and workflow status. Ask a specific question when the answer would change the decision. Keep an existing version when the supported edits would be cosmetic.
 
+For structured decisions, run the [manifest workflow](references/structured-build.md) with `--decision-only`. Supply evidence judgments and material edits. Respect blocked, input and reuse outcomes.
+
 ## Mandatory authoring route
 
 Read [authoring and PDF production](references/authoring-and-pdf.md) only after tailoring is authorized. Use the [PDF quality gate](references/pdf-quality-gate.md) to select and verify the baseline before editing. Prepare the complete intended visible text from the edited source, from the name to the last line including unchanged sections. Prepare it independently of the generated PDF.
@@ -49,4 +51,6 @@ Read [authoring and PDF production](references/authoring-and-pdf.md) only after 
 
 Follow [inline emphasis](references/inline-emphasis.md) when editing LaTeX. Keep existing highlights with their facts and add at most one short supported highlight per edited bullet. Use the [layout preservation guide](references/layout-preservation.md) when verifying the copy or its build.
 
-Before handing off, run `python scripts/validate_generated_pdf.py` with the chosen baseline and independently prepared text, then `python scripts/audit_pdf.py check` on the compiled file. Render and inspect every page when available. Keep geometry and visual inspection distinct. Resolve material warnings and failures before a submission-ready handoff. Report the selected route, edited source, actual build command and result, changes, checks and open questions as described in the authoring guide.
+Prefer [structured builds](references/structured-build.md) for supported edits to an approved, populated default template. Use the inspect digest, edit only the selected bullets and let the script derive the complete reference and links. Never invent evidence or grant approval through a manifest. For a custom LaTeX copy, the same runner can orchestrate the checks with independently prepared text. Review the full project diff separately. Unsupported edits keep the manual route and all existing safeguards.
+
+The runner already performs the following checks. For manual builds, before handing off, run `python scripts/validate_generated_pdf.py` with the chosen baseline and independently prepared text, then `python scripts/audit_pdf.py check` on the compiled file. Render and inspect every page when available. Keep geometry and visual inspection distinct. Resolve material warnings and failures before a submission-ready handoff. Report the selected route, edited source, actual build command and result, changes, checks and open questions as described in the authoring guide.

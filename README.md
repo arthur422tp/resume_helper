@@ -173,6 +173,8 @@ Install only what is missing. Package availability varies; macOS and Windows use
 <details>
 <summary>Run PDF checks, compilation and tests directly</summary>
 
+For authorized tailoring, the [structured build guide](skills/resume-audit/references/structured-build.md) shows how to edit individual bullets in an approved default template, derive the full reference text and links, and run compilation and checks from one private manifest. Custom LaTeX projects can use the runner with a separately prepared reference.
+
 From the repository root:
 
 ~~~bash
