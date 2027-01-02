@@ -2,6 +2,8 @@
 
 For each material claim, record the exact resume excerpt, relevant candidate-provided or independently verified evidence, and confidence/limitations. Do not treat a model's earlier output as evidence. Do not infer business impact from a deployment alone or invent numerical outcomes. A user statement is candidate-provided evidence, not independent verification.
 
+With approved source references, use [cross-version fact review](fact-review.md) to check protected phrases and review changes in context.
+
 Statuses:
 
 - SUPPORTED: the available evidence substantively supports the claim or requirement.
